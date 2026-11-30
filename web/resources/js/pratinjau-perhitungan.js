@@ -370,12 +370,12 @@ export function initPratinjauPerhitungan() {
         const currentPid = selectPeriode.value;
         const currentEmpId = selectKaryawan.value;
         if (isApiMode()) {
-            textKaryawanDept.textContent = 'Belum tersedia';
-            textKaryawanJabatan.textContent = 'Belum tersedia';
+            if (textKaryawanDept) textKaryawanDept.textContent = 'Belum tersedia';
+            if (textKaryawanJabatan) textKaryawanJabatan.textContent = 'Belum tersedia';
         } else {
             const { data: empData } = getEmployeeComponentData(currentPid, currentEmpId);
-            textKaryawanDept.textContent = empData.departemen || 'Belum tersedia';
-            textKaryawanJabatan.textContent = empData.jabatan || 'Belum tersedia';
+            if (textKaryawanDept) textKaryawanDept.textContent = empData.departemen || 'Belum tersedia';
+            if (textKaryawanJabatan) textKaryawanJabatan.textContent = empData.jabatan || 'Belum tersedia';
         }
 
         updateNavigationLinks();
