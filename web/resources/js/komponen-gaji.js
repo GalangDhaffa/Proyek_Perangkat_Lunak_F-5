@@ -448,8 +448,8 @@ export function initKomponenGaji() {
         const data = getWorkingData(currentPeriodeId, currentEmpId);
 
         // Update Info Karyawan
-        textKaryawanDept.textContent = data.departemen || '—';
-        textKaryawanJabatan.textContent = data.jabatan || '—';
+        if (textKaryawanDept) textKaryawanDept.textContent = data.departemen || '—';
+        if (textKaryawanJabatan) textKaryawanJabatan.textContent = data.jabatan || '—';
 
         // Set Input Pokok & Agregat
         inputGajiPokok.value = data.gajiPokok || 0;
