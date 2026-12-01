@@ -88,10 +88,19 @@
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
                 </svg>
             </div>
-            <div class="flex-1">
+                    <div class="flex-1">
                 <div class="font-semibold text-rose-900" id="title-error">Terjadi kesalahan validasi formulir</div>
                 <div id="text-error" class="text-xs text-rose-700 mt-0.5">Silakan periksa kembali nilai dan nama komponen gaji yang dimasukkan.</div>
                 <ul id="list-error" class="mt-2 text-xs text-rose-700 list-disc list-inside space-y-1 hidden"></ul>
+                <div id="actions-error-load" class="hidden mt-3">
+                    <button
+                        type="button"
+                        id="btn-retry-load"
+                        class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-rose-600 rounded-lg hover:bg-rose-700 transition-colors shadow-2xs"
+                    >
+                        Muat ulang data
+                    </button>
+                </div>
             </div>
             <button type="button" id="btn-close-alert-error" class="text-rose-500 hover:text-rose-700 text-xs font-bold px-2 py-1">
                 &times;
@@ -143,10 +152,11 @@
                         id="select-karyawan"
                         class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors shadow-2xs"
                     >
-                        <option value="EMP-001" selected>EMP-001 &mdash; Referensi demo cuti F-4</option>
-                        <option value="EMP-002">EMP-002 &mdash; Karyawan 2 (Data Demo Tambahan)</option>
-                        <option value="EMP-003">EMP-003 &mdash; Karyawan 3 (Data Demo Tambahan)</option>
-                        <option value="EMP-999">EMP-999 &mdash; Karyawan Baru (Belum Ada Konfigurasi)</option>
+                        @php $activeEmp = strtoupper((string) ($selectedEmployeeId ?? 'EMP-001')); @endphp
+                        <option value="EMP-001" {{ $activeEmp === 'EMP-001' ? 'selected' : '' }}>EMP-001 &mdash; Referensi demo cuti F-4</option>
+                        <option value="EMP-002" {{ $activeEmp === 'EMP-002' ? 'selected' : '' }}>EMP-002 &mdash; Karyawan 2 (Data Demo Tambahan)</option>
+                        <option value="EMP-003" {{ $activeEmp === 'EMP-003' ? 'selected' : '' }}>EMP-003 &mdash; Karyawan 3 (Data Demo Tambahan)</option>
+                        <option value="EMP-999" {{ $activeEmp === 'EMP-999' ? 'selected' : '' }}>EMP-999 &mdash; Karyawan Baru (Belum Ada Konfigurasi)</option>
                     </select>
                     <p id="info-karyawan" class="text-[11px] text-slate-500 flex flex-wrap items-center gap-1.5 pt-1">
                         <span class="text-slate-400">Sumber ID:</span>
@@ -287,15 +297,16 @@
                                     type="number"
                                     id="input-gaji-pokok"
                                     name="gajiPokok"
-                                    min="0"
-                                    step="1000"
+                                    min="0.01"
+                                    max="9999999999999.99"
+                                    step="0.01"
                                     placeholder="0"
                                     class="w-full bg-white border border-slate-300 rounded-lg pl-9 pr-3 py-2 text-sm text-slate-800 font-mono transition-colors focus:outline-hidden focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-2xs"
                                     required
                                     aria-describedby="error-gaji-pokok"
                                 >
                             </div>
-                            <p class="text-[11px] text-slate-400">Komponen pendapatan utama bulanan.</p>
+                            <p class="text-[11px] text-slate-400">Komponen pendapatan utama bulanan (lebih dari nol, maks. 2 desimal).</p>
                             <p id="error-gaji-pokok" class="hidden text-xs text-rose-600 font-medium"></p>
                         </div>
 
@@ -313,7 +324,8 @@
                                     id="input-bonus"
                                     name="bonus"
                                     min="0"
-                                    step="1000"
+                                    max="9999999999999.99"
+                                    step="0.01"
                                     placeholder="0"
                                     class="w-full bg-white border border-slate-300 rounded-lg pl-9 pr-3 py-2 text-sm text-slate-800 font-mono transition-colors focus:outline-hidden focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-2xs"
                                     aria-describedby="error-bonus"
@@ -337,7 +349,8 @@
                                     id="input-bpjs-karyawan"
                                     name="bpjsKaryawan"
                                     min="0"
-                                    step="1000"
+                                    max="9999999999999.99"
+                                    step="0.01"
                                     placeholder="0"
                                     class="w-full bg-white border border-slate-300 rounded-lg pl-9 pr-3 py-2 text-sm text-slate-800 font-mono transition-colors focus:outline-hidden focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-2xs"
                                     aria-describedby="error-bpjs-karyawan"
@@ -361,7 +374,8 @@
                                     id="input-bpjs-perusahaan"
                                     name="bpjsPerusahaan"
                                     min="0"
-                                    step="1000"
+                                    max="9999999999999.99"
+                                    step="0.01"
                                     placeholder="0"
                                     class="w-full bg-white border border-slate-300 rounded-lg pl-9 pr-3 py-2 text-sm text-slate-800 font-mono transition-colors focus:outline-hidden focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-2xs"
                                     aria-describedby="error-bpjs-perusahaan"
@@ -376,7 +390,20 @@
             </div>
 
             {{-- 2. Ringkasan Kalkulasi Real-time (Stat Cards) --}}
-            <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+            <div class="space-y-3">
+                <div
+                    id="ringkasan-invalid-notice"
+                    class="hidden px-4 py-2.5 rounded-xl bg-amber-50 border border-amber-200 text-xs font-medium text-amber-800 items-center gap-2"
+                    role="status"
+                    aria-live="polite"
+                >
+                    <svg class="w-4 h-4 text-amber-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
+                    </svg>
+                    <span id="text-ringkasan-invalid">Perbaiki input terlebih dahulu</span>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
                 {{-- Total Pendapatan --}}
                 <div class="bg-white p-4 rounded-xl border border-slate-200/90 shadow-2xs">
                     <div class="text-xs font-medium text-slate-500">Total Pendapatan</div>
@@ -403,6 +430,7 @@
                     <div class="text-xs font-medium text-blue-900">Estimasi Gaji Bersih</div>
                     <div id="stat-gaji-bersih" class="text-lg font-bold text-blue-700 font-mono mt-1">Rp 0</div>
                     <div class="text-[10px] text-blue-600/80 mt-0.5">Pendapatan &minus; potongan &minus; BPJS</div>
+                </div>
                 </div>
             </div>
 

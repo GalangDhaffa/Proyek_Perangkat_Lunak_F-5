@@ -620,3 +620,30 @@ Batas:
 - Belum ada review formal OpenAPI E-2/F-1, pengujian pada server produksi, atau integrasi employeeId F-2.
 - Migration yang perlu dijalankan di database tim: `cd web; php artisan migrate`.
 ```
+
+```text
+Tanggal dan jam: 1 Desember 2026, 14.25 WIB
+Anggota dan branch: Muhamad Rizky (Frontend), branch feat/komponen-gaji-minggu9
+Dasar kerja: main pada commit 28044a2 (memuat PR #13 dan PR #14)
+ID pekerjaan: P-27 (Perbaikan validasi, ringkasan sementara, dan penanganan API halaman Komponen Gaji Minggu 9)
+Perubahan:
+- web/resources/views/komponen-gaji.blade.php:
+  Menyesuaikan atribut input nominal ke ketelitian 2 desimal (`step="0.01"`, `max="9999999999999.99"`, `min="0.01"` untuk gaji pokok), menambahkan banner `#ringkasan-invalid-notice` ("Perbaiki input terlebih dahulu"), tombol coba muat ulang `#btn-retry-load` pada alert error, serta seleksi awal `$selectedEmployeeId`.
+- web/resources/js/komponen-gaji.js:
+  1. Validasi form real-time dan pra-simpan untuk gaji pokok (> 0, menolak 0/negatif dengan pesan "Gaji pokok harus lebih dari nol", menolak kosong, non-angka, > 2 desimal, dan melebihi batas nominal), serta validasi bonus, BPJS, nama komponen, dan nominal baris komponen.
+  2. Ringkasan perhitungan memakai aritmetika sen agar presisi dan menampilkan tanda "—" sementara pada kartu yang terdampak disertai pesan "Perbaiki input terlebih dahulu" saat input nominal tidak valid, lalu pulih otomatis saat input diperbaiki.
+  3. Penanganan respons API sesuai shape `{ code, message, details }` backend (400, 401, 403, 404, 422 dengan pemetaan error per field, 500, timeout, dan network error), guard `isSaving` untuk mencegah pengiriman berulang, tidak memutasi cache API sebelum server mengonfirmasi 200 OK, serta menjaga konsistensi `periodeId`, `employeeId`, dan `mode` sumber data.
+- web/tests/Unit/komponen-gaji.test.mjs & web/tests/Feature/ExampleTest.php:
+  Menambahkan 5 unit test Node untuk format rupiah 2 desimal, validasi gaji pokok/baris, ringkasan tanda "—", dan klasifikasi error API, serta memperluas feature test halaman `/komponen-gaji`.
+
+Pemeriksaan aktual:
+- cd web; npm run build -> berhasil (app-C8_CxhYD.css 61.13 kB, app-BGYjIOkh.js 85.59 kB).
+- cd web; node --test tests/Unit/komponen-gaji.test.mjs -> 5 tests, 5 passed.
+- cd web; php artisan test --compact -> 85 tests, 84 passed, 1 skipped, 394 assertions.
+- Uji browser headless Microsoft Edge terhadap server Laravel lokal (SQLite terisolasi termigrasi): verifikasi skenario Rp6.000.000 valid, simpan dan reload, transisi valid -> 0 / negatif / kosong / >2 desimal -> valid, pencegahan double submit, serta penolakan server 422 dan 403 dengan data valid sebelumnya tetap terbaca setelah reload -> semua lulus.
+- cd web; php artisan migrate --force -> menjalankan migrasi tertunda pada SQLite lokal.
+
+Temuan dan pekerjaan tersisa:
+- Backend `PayrollComponentController::update` memakai aturan `'komponen' => ['required', 'array']` yang menolak array kosong `komponen: []` (422 "The komponen field is required."); perlu diselaraskan dengan Arinal menjadi `'present'` bila komponen tambahan boleh kosong, sementara penyimpanan komponen dengan minimal satu baris atau penghapusan komponen tidak bermasalah.
+- Tampilan masuk/keluar, identitas pengguna nyata (F-1), dan halaman pembacaan audit dilanjutkan setelah mekanisme dan kontrak backend terkait tersedia.
+```

@@ -40,6 +40,10 @@ class ExampleTest extends TestCase
         $response->assertSee('select-periode');
         $response->assertSee('select-data-mode');
         $response->assertSee('mock-payroll');
+        $response->assertSee('ringkasan-invalid-notice');
+        $response->assertSee('Perbaiki input terlebih dahulu');
+        $response->assertSee('step="0.01"', false);
+        $response->assertSee('min="0.01"', false);
     }
 
     /**
@@ -47,10 +51,11 @@ class ExampleTest extends TestCase
      */
     public function test_komponen_gaji_page_with_periode_id_query_param(): void
     {
-        $response = $this->get('/komponen-gaji?periodeId=01a1193d-2500-7c04-854b-8bf03c711dde');
+        $response = $this->get('/komponen-gaji?periodeId=01a1193d-2500-7c04-854b-8bf03c711dde&employeeId=EMP-002');
 
         $response->assertStatus(200);
         $response->assertSee('01a1193d-2500-7c04-854b-8bf03c711dde');
+        $response->assertSee('EMP-002');
     }
 
     /**
