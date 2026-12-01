@@ -80,6 +80,49 @@ class PayrollComponentApiTest extends TestCase
         $this->assertDatabaseCount('payroll_components', 0);
     }
 
+    public function test_base_salary_must_be_positive_and_invalid_replacements_preserve_saved_data(): void
+    {
+        $this->withToken('mock-payroll')
+            ->putJson('/api/payroll/v1/periode/'.self::PERIODO_ID.'/komponen', $this->componentPayload())
+            ->assertOk();
+
+        foreach ([0, -1, '', 123.456] as $invalidSalary) {
+            $payload = $this->componentPayload();
+            $payload['gajiPokok'] = $invalidSalary;
+
+            $response = $this->withToken('mock-payroll')
+                ->putJson('/api/payroll/v1/periode/'.self::PERIODO_ID.'/komponen', $payload);
+
+            $response->assertUnprocessable()
+                ->assertJsonPath('code', 'VALIDATION_ERROR');
+            $this->assertContains('gajiPokok', collect($response->json('details'))->pluck('field')->all());
+            $this->assertDatabaseHas('payroll_components', [
+                'payroll_period_id' => self::PERIODO_ID,
+                'employee_id' => 'EMP-001',
+                'gaji_pokok' => '6500000.00',
+            ]);
+        }
+
+        $this->assertDatabaseCount('payroll_audit_logs', 1);
+    }
+
+    public function test_base_salary_accepts_the_smallest_positive_two_decimal_amount(): void
+    {
+        $payload = $this->componentPayload();
+        $payload['gajiPokok'] = 0.01;
+
+        $this->withToken('mock-payroll')
+            ->putJson('/api/payroll/v1/periode/'.self::PERIODO_ID.'/komponen', $payload)
+            ->assertOk()
+            ->assertJsonPath('gajiPokok', 0.01);
+
+        $this->assertDatabaseHas('payroll_components', [
+            'payroll_period_id' => self::PERIODO_ID,
+            'employee_id' => 'EMP-001',
+            'gaji_pokok' => '0.01',
+        ]);
+    }
+
     public function test_get_components_returns_saved_employee_data(): void
     {
         $this->withToken('mock-payroll')
@@ -277,6 +320,28 @@ class PayrollComponentApiTest extends TestCase
             ->getJson('/api/payroll/v1/periode/'.self::PERIODO_ID.'/komponen?employeeId=EMP-001')
             ->assertForbidden()
             ->assertJsonPath('code', 'FORBIDDEN');
+    }
+
+    public function test_unauthorized_component_update_preserves_business_data_and_creates_no_audit(): void
+    {
+        $this->withToken('mock-payroll')
+            ->putJson('/api/payroll/v1/periode/'.self::PERIODO_ID.'/komponen', $this->componentPayload())
+            ->assertOk();
+
+        $payload = $this->componentPayload();
+        $payload['gajiPokok'] = 7_000_000;
+
+        $this->withToken('mock-e2')
+            ->putJson('/api/payroll/v1/periode/'.self::PERIODO_ID.'/komponen', $payload)
+            ->assertForbidden()
+            ->assertJsonPath('code', 'FORBIDDEN');
+
+        $this->assertDatabaseHas('payroll_components', [
+            'payroll_period_id' => self::PERIODO_ID,
+            'employee_id' => 'EMP-001',
+            'gaji_pokok' => '6500000.00',
+        ]);
+        $this->assertDatabaseCount('payroll_audit_logs', 1);
     }
 
     private function componentPayload(): array

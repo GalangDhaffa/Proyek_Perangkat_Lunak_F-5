@@ -1,6 +1,6 @@
 # Konteks proyek ERP F5
 
-Diperbarui pada 19 Oktober 2026 berdasarkan percakapan tim yang disampaikan Dhaffa. File ini merangkum keputusan dan batas proyek, bukan pengganti source code atau kontrak OpenAPI. Status pekerjaan ada di [PROGRESS.md](PROGRESS.md), aturan kerja ada di [AGENTS.md](AGENTS.md).
+Diperbarui pada 1 Desember 2026 berdasarkan instruksi tugas Minggu 9. File ini merangkum keputusan dan batas proyek, bukan pengganti source code atau kontrak OpenAPI. Status pekerjaan ada di [PROGRESS.md](PROGRESS.md), aturan kerja ada di [AGENTS.md](AGENTS.md).
 
 ## Identitas dan sumber
 
@@ -10,7 +10,7 @@ Diperbarui pada 19 Oktober 2026 berdasarkan percakapan tim yang disampaikan Dhaf
 - Repository: https://github.com/GalangDhaffa/Proyek_Perangkat_Lunak_F-5
 - Sumber kebutuhan: backlog dan dokumen minggu 2, spesifikasi fitur minimum, rancangan UI, skema data, serta daftar kontrak API yang telah direvisi.
 - Skema data awal hasil pekerjaan teman yang dipilih pengguna tetap menjadi acuan. Jangan mengganti model data dengan rancangan baru tanpa kebutuhan yang jelas.
-- Acuan teknis rekap: `openapi.yaml` v0.2, salinan JSON, dan contoh respons di `examples/`.
+- Acuan teknis rekap: kontrak isi API-K05-01 v0.2, disalin dalam paket OpenAPI v0.3 yang juga mendokumentasikan endpoint lokal periode, komponen gaji, dan audit. Review E-2 atas kontrak masih terbuka.
 - Acuan visual: prototype Figma terbaru yang ditentukan tim. Link/frame final belum diberikan dalam percakapan ini.
 - Acuan tugas sesi 4: screenshot Kontrak API Final untuk Asesmen UTS dan template Laporan Demo Alur Lokal Pertama. Dokumen tugas tetap menjadi sumber persyaratan resmi.
 
@@ -134,7 +134,15 @@ Pada 10 November 2026, pengguna mengonfirmasi bentuk implementasi backend beriku
 - Pratinjau mengambil status cuti aktual melalui `F4LeaveService`. Data cuti ditampilkan sebagai informasi dan tidak mengubah rumus gaji di atas.
 - Endpoint dibatasi ke peran petugas payroll dan admin payroll mengikuti pola API cuti yang ada.
 
-OpenAPI saat ini masih berfokus pada rekap biaya dan operasi periode/cuti. Sinkronisasi kontrak resmi serta integrasi frontend masih perlu dikoordinasikan. Catatan progres implementasi dan batas uji ada di [PROGRESS.md](PROGRESS.md).
+OpenAPI v0.3 mencakup rekap biaya, operasi periode/cuti, endpoint komponen yang sudah tersedia di demo, dan pembacaan audit. Tambahan endpoint komponen/audit adalah kontrak implementasi lokal, bukan bukti review lintas kelompok atau integrasi frontend.
+
+## Validasi dan audit tugas Minggu 9
+
+- `gajiPokok` harus angka lebih dari nol. Nominal mengikuti ketelitian aplikasi, maksimal dua angka desimal. Respons validasi tetap memakai `code`, `message`, dan `details`.
+- `tanggalAkhir` harus sama dengan atau setelah `tanggalMulai`. Operasi perubahan periode dan komponen dibatasi role backend petugas payroll/admin payroll.
+- Perubahan tanggal periode dan nominal komponen dicatat sebagai event permanen dengan identitas/peran yang diproses backend, timestamp ber-offset zona waktu, tindakan, jenis/ID objek, nilai sebelum/sesudah, hasil, dan request ID.
+- Perubahan bisnis dan event audit satu transaksi. Kegagalan tulis audit membatalkan perubahan bisnis. Permintaan yang ditolak tidak menulis event berhasil. Pengulangan nilai PUT/PATCH yang sama tidak menggandakan audit.
+- Pembacaan audit dibatasi admin payroll. Token dan identitas akun saat F-1 belum tersedia adalah simulasi lokal, bukan autentikasi produksi. Pemetaan identitas yang lebih luas menunggu kontrak F-1.
 
 ## Hubungan antarkelompok
 

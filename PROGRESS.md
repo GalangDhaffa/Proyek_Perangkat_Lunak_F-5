@@ -16,7 +16,7 @@ Jangan mengubah status menjadi selesai tanpa mencatat hasil dan bukti. Bedakan s
 
 ## Ringkasan saat ini
 
-Kontrak rekap v0.2, contoh respons, mock Python, serta halaman frontend rekap sudah ada. Aplikasi Laravel 13.7.0 berada di folder `web/` dan endpoint backend demo GET `/api/payroll/v1/rekap-biaya` sudah diimplementasikan dengan autentikasi mock, validasi UUID, kasus 200/400/401/403/404, serta fixture rekap tiga skenario yang sesuai dengan OpenAPI. Pemasangan/aktivasi Blaze dan pembukaan halaman Laravel belum menjadi bukti integrasi nyata F-1/F-2/F-3/F-4.
+Kontrak isi rekap API-K05-01 v0.2, mock Python, dan halaman frontend rekap tetap tersedia. Paket OpenAPI v0.3 kini mendokumentasikan endpoint lokal periode, komponen gaji, dan audit. Backend Laravel memiliki validasi gaji pokok positif, aturan rentang tanggal, izin role, dan audit transaksional untuk perubahan tanggal periode serta komponen gaji. Autentikasi F-1 masih simulasi.
 
 Coding ditangani Muhamad Rizky untuk frontend dan Arinal Haq untuk backend. Dhaffa menangani kontrak/koordinasi, Danny pengujian/laporan, dan Zaki bukti/README.
 
@@ -49,6 +49,7 @@ Coding ditangani Muhamad Rizky untuk frontend dan Arinal Haq untuk backend. Dhaf
 | P-23 | Pemeriksaan Frontend & Penyelarasan Mode Demo | Muhamad Rizky (Frontend) | Terverifikasi 10 November 2026. Penyelesaian masalah tabel payroll_periods SQLite, konsistensi periodeId lintas halaman, label EMP-001 sebagai referensi demo cuti F-4, dan penyeragaman penanda Mode demo. Pemetaan identitas F-2 belum dikonfirmasi. |
 | P-24 | Halaman Termin Tenaga Ahli (FTR-K05-08 / UI-K05-08) | Muhamad Rizky (Frontend) | Terverifikasi 11 November 2026. Rute /termin-tenaga-ahli, sidebar, daftar termin, kartu ringkasan, filter, pencarian, modal detail dan form, serta adapter demo localStorage terpisah. Pesan tidak lagi mengklaim otomatis masuk Rekap Biaya. Dilaporkan 65 tes PHPUnit lulus dan build Vite sukses pada branch frontend. |
 | P-25 | Backend komponen gaji dan pratinjau payroll | Arinal Haq (Backend) | Dilaporkan terverifikasi 10 November 2026. Migration/model komponen per periode dan karyawan, GET/PUT komponen dengan upsert transaksional, POST pratinjau dengan komponen aktif dan F4LeaveService, validasi serta otorisasi payroll/admin. Tes khusus: 8 lulus, 39 assertions. Suite fitur: 69 tes, 68 lulus, 1 dilewati, 247 assertions. F-4 pada pratinjau diuji dengan HTTP Fake. OpenAPI belum diselaraskan dan frontend belum dihubungkan. |
+| P-26 | Validasi aturan bisnis dan jejak audit Minggu 9 | Arinal Haq (Backend) | Terverifikasi 1 Desember 2026 pada branch `feat/audit-validasi-minggu9` berbasis `main` setelah PR #13. Gaji pokok wajib > 0 dan maksimal dua desimal, audit tanggal periode/nominal komponen satu transaksi, akses baca audit admin-only, append-only pada lapisan API/Eloquent, korelasi request, pagination, identitas akun mock terpetakan. Seluruh suite Laravel: 84 lulus, 1 dilewati, 389 assertions. OpenAPI v0.3 YAML/JSON identik dan tervalidasi. |
 
 ## Bukti yang sudah diketahui
 
@@ -67,15 +68,11 @@ Bukti berikut berasal dari percakapan. Jangan menganggap seluruhnya sudah tersim
 
 ## Langkah berikutnya berurutan
 
-1. Simpan ketiga file pedoman di root ERP-F5. Periksa dan commit setelah isinya sesuai keadaan tim.
-2. Pastikan penambahan aplikasi `web/` dibagikan lewat repo tanpa vendor, node_modules, .env rahasia, atau database berisi data pribadi. Verifikasi .gitignore dan diff sebelum staging.
-3. Konfirmasi pemasangan aset dan pembukaan Laravel pada port 8001. Catat hasil aktual, jangan melewati kegagalan instalasi.
-4. Jika Blaze sudah dipasang, periksa paket dan konfigurasi yang benar-benar ada. Uji komponen anonim di folder yang diaktifkan. Paket terpasang saja belum membuktikan optimasi aktif.
-5. Tentukan frame Figma dan bentuk sumber pilihan periode. Gunakan satu set ID fixture dari konteks agar frontend dan backend cocok.
-6. Rizky membuat UI dengan contoh respons, Arinal membuat endpoint rekap. Keduanya bekerja paralel setelah kontrak dan batas file jelas.
-7. Hubungkan UI ke backend Laravel, lalu Danny menguji dan Zaki mengumpulkan bukti.
-8. Dhaffa menindaklanjuti E-2 dan F-4 sambil memperbarui kontrak tertulis. Bagian yang belum disepakati tetap terbuka.
-9. Lengkapi laporan hanya dengan hasil aktual, catat commit demo yang benar-benar diuji, dan periksa panduan dari checkout yang dipakai tim.
+1. Tinjau OpenAPI v0.3 dengan tim dan konsumen terkait. Kontrak rekap E-2 tetap belum direview.
+2. Ganti pemetaan akun mock dengan identitas dan peran dari F-1 setelah kontrak autentikasi tersedia. Jangan memakai ID mock sebagai akun produksi.
+3. Koordinasikan pemetaan employeeId dengan F-2 sebelum integrasi sumber data payroll.
+4. Terapkan migrasi audit pada database aplikasi yang digunakan bersama, lalu uji endpoint dari aplikasi yang dijalankan ulang pada lingkungan tersebut.
+5. Catat hasil review dan uji lintas kelompok hanya setelah benar-benar dilakukan.
 
 ## Acuan menjalankan dan pemeriksaan
 
@@ -587,4 +584,39 @@ Langkah berikutnya:
 2. Selaraskan openapi.yaml dan openapi.json setelah kontrak fitur disepakati.
 3. Jalankan uji integrasi langsung dengan F-4 aktif dan dokumentasikan hasil aktual.
 4. Tinjau diff serta file hasil setup Boost sebelum commit.
+```
+
+```text
+Tanggal dan jam: 1 Desember 2026, WIB
+Anggota dan branch: Arinal Haq (Backend), branch feat/audit-validasi-minggu9
+Dasar kerja: main pada commit 16c7f95, merge PR #13
+ID pekerjaan: P-26 (Validasi aturan bisnis dan jejak audit Minggu 9)
+Perubahan:
+- web/app/Http/Controllers/Api/PayrollComponentController.php:
+  Gaji pokok wajib > 0, nominal tetap maksimal dua desimal, perubahan komponen dan audit satu transaksi, dan PUT identik tidak mengubah waktu update atau menggandakan audit.
+- web/app/Http/Controllers/Api/PayrollPeriodController.php:
+  Perubahan tanggal periode dan event audit satu transaksi. Request yang tidak mengubah nilai tidak menulis audit baru.
+- web/app/Models/PayrollAuditLog.php, web/database/migrations/2026_12_01_062127_create_payroll_audit_logs_table.php, web/app/Services/PayrollActor.php, web/app/Services/PayrollMockAuthenticator.php, web/app/Services/PayrollAuditLogger.php, web/app/Http/Controllers/Api/PayrollAuditLogController.php, web/routes/api.php:
+  Penyimpanan audit, identitas akun mock yang dipetakan backend, pembacaan admin-only dengan halaman 100 record, ID korelasi, dan perlindungan perubahan/penghapusan melalui API serta event Eloquent.
+- web/tests/Feature/PayrollAuditApiTest.php, web/tests/Feature/PayrollComponentApiTest.php, web/tests/Feature/PayrollPeriodApiTest.php:
+  Uji validasi batas, role, audit dua jenis perubahan, retry, penolakan, rollback audit gagal, pembacaan, imutabilitas, dan persistensi pada koneksi SQLite yang dibuka ulang.
+- openapi.yaml dan openapi.json:
+  Versi draf v0.3 untuk endpoint komponen, audit, paginasi, header X-Request-Id, batas validasi, serta respons 500 saat audit gagal.
+- README.md, web/README.md, PROJECT_CONTEXT.md:
+  Petunjuk migrasi, endpoint, pemetaan akun simulasi, dan batas integrasi.
+
+Pemeriksaan aktual:
+- cd web; php artisan test --compact -> 85 tes, 84 lulus, 1 dilewati, 389 assertions.
+- cd web; vendor/bin/pint --dirty --format agent -> lulus.
+- python validate_contract.py -> lulus; OpenAPI 3.0.3, referensi, contoh, dan YAML/JSON identik.
+- python -m unittest discover -s tests -v -> 10 tes lulus.
+- git diff --check -> lulus.
+- Uji persistensi menjalankan migrasi di SQLite sementara dan membaca event setelah koneksi database dibuka ulang. Database kerja lokal tidak dimigrasikan dalam sesi ini.
+
+Batas:
+- Autentikasi tetap token mock. ID `test-*` adalah identitas demo yang disimpan di audit, bukan akun F-1 yang persisten.
+- Timestamp audit menggunakan zona waktu aplikasi, yang saat ini dikonfigurasi UTC dan disimpan bersama offset.
+- Proteksi perubahan/penghapusan berlaku pada API dan operasi model Eloquent. Akses administrator langsung ke database berada di luar kontrol aplikasi.
+- Belum ada review formal OpenAPI E-2/F-1, pengujian pada server produksi, atau integrasi employeeId F-2.
+- Migration yang perlu dijalankan di database tim: `cd web; php artisan migrate`.
 ```

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\PayrollAuditLogController;
 use App\Http\Controllers\Api\PayrollComponentController;
 use App\Http\Controllers\Api\PayrollPeriodController;
 use App\Http\Controllers\Api\RekapBiayaController;
@@ -18,6 +19,7 @@ Route::prefix('payroll/v1')->group(function () {
     Route::post('/periode/{periodeId}/pratinjau', [PayrollComponentController::class, 'preview']);
     Route::put('/periode/{periodeId}', [PayrollPeriodController::class, 'updateFull']);
     Route::patch('/periode/{periodeId}', [PayrollPeriodController::class, 'updatePartial']);
+    Route::get('/audit', [PayrollAuditLogController::class, 'index']);
 
     // Integrasi Cuti F-4 (API-K05-06 / FTR-K05-01)
     Route::get('/periode/{periodeId}/cuti', [PayrollPeriodController::class, 'getLeaveStatus']);

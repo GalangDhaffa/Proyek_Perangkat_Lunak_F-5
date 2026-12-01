@@ -12,8 +12,11 @@ class PayrollPeriodApiTest extends TestCase
     use RefreshDatabase;
 
     private const TOKEN_PAYROLL = 'mock-payroll';
+
     private const TOKEN_ADMIN = 'mock-admin-payroll';
+
     private const TOKEN_MANAJEMEN = 'mock-manajemen';
+
     private const TOKEN_KARYAWAN = 'mock-karyawan';
 
     /**
@@ -53,7 +56,7 @@ class PayrollPeriodApiTest extends TestCase
             'status' => 'Draf',
         ]);
 
-        $response = $this->withHeader('Authorization', 'Bearer ' . self::TOKEN_PAYROLL)
+        $response = $this->withHeader('Authorization', 'Bearer '.self::TOKEN_PAYROLL)
             ->getJson('/api/payroll/v1/periode');
 
         $response->assertStatus(200);
@@ -91,8 +94,8 @@ class PayrollPeriodApiTest extends TestCase
             'status' => 'Draf',
         ]);
 
-        $response = $this->withHeader('Authorization', 'Bearer ' . self::TOKEN_PAYROLL)
-            ->getJson('/api/payroll/v1/periode/' . $uuid);
+        $response = $this->withHeader('Authorization', 'Bearer '.self::TOKEN_PAYROLL)
+            ->getJson('/api/payroll/v1/periode/'.$uuid);
 
         $response->assertStatus(200);
         $response->assertJson([
@@ -111,7 +114,7 @@ class PayrollPeriodApiTest extends TestCase
      */
     public function test_read_period_with_invalid_uuid_returns_400(): void
     {
-        $response = $this->withHeader('Authorization', 'Bearer ' . self::TOKEN_PAYROLL)
+        $response = $this->withHeader('Authorization', 'Bearer '.self::TOKEN_PAYROLL)
             ->getJson('/api/payroll/v1/periode/invalid-uuid-format');
 
         $response->assertStatus(400);
@@ -125,7 +128,7 @@ class PayrollPeriodApiTest extends TestCase
      */
     public function test_read_period_not_found_returns_404(): void
     {
-        $response = $this->withHeader('Authorization', 'Bearer ' . self::TOKEN_PAYROLL)
+        $response = $this->withHeader('Authorization', 'Bearer '.self::TOKEN_PAYROLL)
             ->getJson('/api/payroll/v1/periode/00000000-0000-0000-0000-000000000000');
 
         $response->assertStatus(404);
@@ -145,7 +148,7 @@ class PayrollPeriodApiTest extends TestCase
             'tanggalPembayaran' => '2026-12-01',
         ];
 
-        $response = $this->withHeader('Authorization', 'Bearer ' . self::TOKEN_PAYROLL)
+        $response = $this->withHeader('Authorization', 'Bearer '.self::TOKEN_PAYROLL)
             ->postJson('/api/payroll/v1/periode', $payload);
 
         $response->assertStatus(201);
@@ -194,8 +197,8 @@ class PayrollPeriodApiTest extends TestCase
             'tanggalPembayaran' => '2026-10-05', // Hanya ubah tanggal pembayaran
         ];
 
-        $response = $this->withHeader('Authorization', 'Bearer ' . self::TOKEN_PAYROLL)
-            ->patchJson('/api/payroll/v1/periode/' . $uuid, $patchPayload);
+        $response = $this->withHeader('Authorization', 'Bearer '.self::TOKEN_PAYROLL)
+            ->patchJson('/api/payroll/v1/periode/'.$uuid, $patchPayload);
 
         $response->assertStatus(200);
         $this->assertEquals($uuid, $response->json('id'));
@@ -228,8 +231,8 @@ class PayrollPeriodApiTest extends TestCase
         ]);
 
         // Kirim tanggalAkhir baru yang mendahului tanggalMulai di DB (10-10 < 10-15)
-        $response = $this->withHeader('Authorization', 'Bearer ' . self::TOKEN_PAYROLL)
-            ->patchJson('/api/payroll/v1/periode/' . $uuid, [
+        $response = $this->withHeader('Authorization', 'Bearer '.self::TOKEN_PAYROLL)
+            ->patchJson('/api/payroll/v1/periode/'.$uuid, [
                 'tanggalAkhir' => '2026-10-10',
             ]);
 
@@ -261,16 +264,16 @@ class PayrollPeriodApiTest extends TestCase
             'status' => 'Draf',
         ]);
 
-        $this->withHeader('Authorization', 'Bearer ' . self::TOKEN_PAYROLL)
-            ->patchJson('/api/payroll/v1/periode/' . $uuid, [
+        $this->withHeader('Authorization', 'Bearer '.self::TOKEN_PAYROLL)
+            ->patchJson('/api/payroll/v1/periode/'.$uuid, [
                 'tanggalMulai' => '2026-12-01',
                 'tanggalAkhir' => '2026-12-31',
                 'tanggalPembayaran' => '2027-01-05',
             ])->assertStatus(200);
 
         // Request berikutnya
-        $fetchResponse = $this->withHeader('Authorization', 'Bearer ' . self::TOKEN_PAYROLL)
-            ->getJson('/api/payroll/v1/periode/' . $uuid);
+        $fetchResponse = $this->withHeader('Authorization', 'Bearer '.self::TOKEN_PAYROLL)
+            ->getJson('/api/payroll/v1/periode/'.$uuid);
 
         $fetchResponse->assertStatus(200);
         $this->assertEquals('2027-01-05', $fetchResponse->json('tanggalPembayaran'));
@@ -281,7 +284,7 @@ class PayrollPeriodApiTest extends TestCase
      */
     public function test_empty_fields_rejected(): void
     {
-        $response = $this->withHeader('Authorization', 'Bearer ' . self::TOKEN_PAYROLL)
+        $response = $this->withHeader('Authorization', 'Bearer '.self::TOKEN_PAYROLL)
             ->postJson('/api/payroll/v1/periode', [
                 'tanggalMulai' => '',
                 'tanggalAkhir' => '',
@@ -304,7 +307,7 @@ class PayrollPeriodApiTest extends TestCase
      */
     public function test_invalid_date_order_rejected(): void
     {
-        $response = $this->withHeader('Authorization', 'Bearer ' . self::TOKEN_PAYROLL)
+        $response = $this->withHeader('Authorization', 'Bearer '.self::TOKEN_PAYROLL)
             ->postJson('/api/payroll/v1/periode', [
                 'tanggalMulai' => '2026-10-31',
                 'tanggalAkhir' => '2026-10-01',
@@ -322,6 +325,20 @@ class PayrollPeriodApiTest extends TestCase
         }));
     }
 
+    public function test_end_date_equal_to_start_date_is_accepted(): void
+    {
+        $response = $this->withToken(self::TOKEN_PAYROLL)
+            ->postJson('/api/payroll/v1/periode', [
+                'tanggalMulai' => '2026-11-15',
+                'tanggalAkhir' => '2026-11-15',
+                'tanggalPembayaran' => '2026-11-20',
+            ]);
+
+        $response->assertCreated()
+            ->assertJsonPath('tanggalMulai', '2026-11-15')
+            ->assertJsonPath('tanggalAkhir', '2026-11-15');
+    }
+
     /**
      * Penolakan validasi tidak membuat atau mengubah record di database.
      */
@@ -329,7 +346,7 @@ class PayrollPeriodApiTest extends TestCase
     {
         $initialCount = PayrollPeriod::count();
 
-        $this->withHeader('Authorization', 'Bearer ' . self::TOKEN_PAYROLL)
+        $this->withHeader('Authorization', 'Bearer '.self::TOKEN_PAYROLL)
             ->postJson('/api/payroll/v1/periode', [
                 'tanggalMulai' => '',
                 'tanggalAkhir' => '2026-10-01',
@@ -356,8 +373,8 @@ class PayrollPeriodApiTest extends TestCase
         ]);
 
         // Coba kirim field tambahan seperti 'status' atau atribut terlarang lainnya
-        $response = $this->withHeader('Authorization', 'Bearer ' . self::TOKEN_PAYROLL)
-            ->patchJson('/api/payroll/v1/periode/' . $uuid, [
+        $response = $this->withHeader('Authorization', 'Bearer '.self::TOKEN_PAYROLL)
+            ->patchJson('/api/payroll/v1/periode/'.$uuid, [
                 'status' => 'Disetujui',
                 'tanggalPembayaran' => '2026-10-02',
             ]);
@@ -385,16 +402,41 @@ class PayrollPeriodApiTest extends TestCase
         ];
 
         // Manajemen hanya pembaca rekap, tidak memiliki izin tulis periode
-        $resManajemen = $this->withHeader('Authorization', 'Bearer ' . self::TOKEN_MANAJEMEN)
+        $resManajemen = $this->withHeader('Authorization', 'Bearer '.self::TOKEN_MANAJEMEN)
             ->postJson('/api/payroll/v1/periode', $payload);
         $resManajemen->assertStatus(403);
         $resManajemen->assertJson(['code' => 'FORBIDDEN']);
 
         // Karyawan tidak memiliki izin
-        $resKaryawan = $this->withHeader('Authorization', 'Bearer ' . self::TOKEN_KARYAWAN)
+        $resKaryawan = $this->withHeader('Authorization', 'Bearer '.self::TOKEN_KARYAWAN)
             ->postJson('/api/payroll/v1/periode', $payload);
         $resKaryawan->assertStatus(403);
         $resKaryawan->assertJson(['code' => 'FORBIDDEN']);
+
+        $period = PayrollPeriod::create([
+            'id' => (string) Str::uuid(),
+            'tanggal_mulai' => '2026-11-01',
+            'tanggal_akhir' => '2026-11-30',
+            'tanggal_pembayaran' => '2026-12-01',
+            'status' => 'Draf',
+        ]);
+        $updatePayload = [
+            'tanggalMulai' => '2026-11-02',
+            'tanggalAkhir' => '2026-11-30',
+            'tanggalPembayaran' => '2026-12-01',
+        ];
+
+        $this->withToken(self::TOKEN_MANAJEMEN)
+            ->putJson('/api/payroll/v1/periode/'.$period->id, $updatePayload)
+            ->assertForbidden()
+            ->assertJsonPath('code', 'FORBIDDEN');
+
+        $this->assertDatabaseHas('payroll_periods', [
+            'id' => $period->id,
+            'tanggal_mulai' => '2026-11-01',
+            'tanggal_akhir' => '2026-11-30',
+        ]);
+        $this->assertDatabaseCount('payroll_audit_logs', 0);
     }
 
     /**
@@ -414,7 +456,7 @@ class PayrollPeriodApiTest extends TestCase
         ]);
 
         $response = $this->withHeader('Authorization', 'Bearer mock-manajemen')
-            ->getJson('/api/payroll/v1/rekap-biaya?periodeId=' . $uuid);
+            ->getJson('/api/payroll/v1/rekap-biaya?periodeId='.$uuid);
 
         $response->assertStatus(200);
         $response->assertJson([
@@ -433,7 +475,7 @@ class PayrollPeriodApiTest extends TestCase
     public function test_invalid_data_types_rejected_with_422(): void
     {
         // 1. Tipe array
-        $resArray = $this->withHeader('Authorization', 'Bearer ' . self::TOKEN_PAYROLL)
+        $resArray = $this->withHeader('Authorization', 'Bearer '.self::TOKEN_PAYROLL)
             ->postJson('/api/payroll/v1/periode', [
                 'tanggalMulai' => ['2026-11-01'],
                 'tanggalAkhir' => '2026-11-30',
@@ -443,7 +485,7 @@ class PayrollPeriodApiTest extends TestCase
         $resArray->assertJson(['code' => 'VALIDATION_ERROR']);
 
         // 2. Tipe boolean
-        $resBool = $this->withHeader('Authorization', 'Bearer ' . self::TOKEN_PAYROLL)
+        $resBool = $this->withHeader('Authorization', 'Bearer '.self::TOKEN_PAYROLL)
             ->postJson('/api/payroll/v1/periode', [
                 'tanggalMulai' => true,
                 'tanggalAkhir' => '2026-11-30',
@@ -452,7 +494,7 @@ class PayrollPeriodApiTest extends TestCase
         $resBool->assertStatus(422);
 
         // 3. Tipe integer
-        $resInt = $this->withHeader('Authorization', 'Bearer ' . self::TOKEN_PAYROLL)
+        $resInt = $this->withHeader('Authorization', 'Bearer '.self::TOKEN_PAYROLL)
             ->postJson('/api/payroll/v1/periode', [
                 'tanggalMulai' => 20261101,
                 'tanggalAkhir' => '2026-11-30',
@@ -461,7 +503,7 @@ class PayrollPeriodApiTest extends TestCase
         $resInt->assertStatus(422);
 
         // 4. Tanggal kalender tidak valid (misal: 30 Februari)
-        $resFeb = $this->withHeader('Authorization', 'Bearer ' . self::TOKEN_PAYROLL)
+        $resFeb = $this->withHeader('Authorization', 'Bearer '.self::TOKEN_PAYROLL)
             ->postJson('/api/payroll/v1/periode', [
                 'tanggalMulai' => '2026-02-30',
                 'tanggalAkhir' => '2026-02-31',
@@ -486,8 +528,8 @@ class PayrollPeriodApiTest extends TestCase
             'status' => 'Draf',
         ]);
 
-        $response = $this->withHeader('Authorization', 'Bearer ' . self::TOKEN_PAYROLL)
-            ->patchJson('/api/payroll/v1/periode/' . $uuid, []);
+        $response = $this->withHeader('Authorization', 'Bearer '.self::TOKEN_PAYROLL)
+            ->patchJson('/api/payroll/v1/periode/'.$uuid, []);
 
         $response->assertStatus(422);
         $response->assertJson(['code' => 'VALIDATION_ERROR']);
@@ -498,7 +540,7 @@ class PayrollPeriodApiTest extends TestCase
      */
     public function test_additional_unrecognized_fields_rejected_with_422(): void
     {
-        $response = $this->withHeader('Authorization', 'Bearer ' . self::TOKEN_PAYROLL)
+        $response = $this->withHeader('Authorization', 'Bearer '.self::TOKEN_PAYROLL)
             ->postJson('/api/payroll/v1/periode', [
                 'tanggalMulai' => '2026-11-01',
                 'tanggalAkhir' => '2026-11-30',
@@ -533,8 +575,8 @@ class PayrollPeriodApiTest extends TestCase
             'status' => 'Draf',
         ]);
 
-        $response = $this->withHeader('Authorization', 'Bearer ' . self::TOKEN_PAYROLL)
-            ->putJson('/api/payroll/v1/periode/' . $uuid, [
+        $response = $this->withHeader('Authorization', 'Bearer '.self::TOKEN_PAYROLL)
+            ->putJson('/api/payroll/v1/periode/'.$uuid, [
                 'tanggalMulai' => '2026-09-01',
                 // tanggalAkhir sengaja dihilangkan
                 'tanggalPembayaran' => '2026-10-05',
@@ -566,7 +608,7 @@ class PayrollPeriodApiTest extends TestCase
 
         // Rekap biaya harus menampilkan metadata yang baru diperbarui dari DB
         $response = $this->withHeader('Authorization', 'Bearer mock-manajemen')
-            ->getJson('/api/payroll/v1/rekap-biaya?periodeId=' . $exampleId);
+            ->getJson('/api/payroll/v1/rekap-biaya?periodeId='.$exampleId);
 
         $response->assertStatus(200);
         $response->assertJson([
