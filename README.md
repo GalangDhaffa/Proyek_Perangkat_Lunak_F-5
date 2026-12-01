@@ -1,8 +1,8 @@
 # OpenAPI Payroll F-5
 
-Draf v0.2, 13 Oktober 2026. Kelompok 5 Kelas F.
+Draf OpenAPI v0.3, diperbarui 1 Desember 2026. Kelompok 5 Kelas F.
 
-Paket ini menerjemahkan API-K05-01 pada dokumen minggu 2 menjadi kontrak OpenAPI dan mock HTTP lokal. Endpoint mengirim agregat biaya per periode untuk E-2 dan mendukung UI-K05-09. Angka dan token seluruhnya fiktif. Kontrak masih memerlukan review E-2. Penyusunan pertanyaan mitra dikerjakan terpisah.
+Paket ini memuat kontrak API rekap biaya dan endpoint periode, komponen gaji, serta audit yang tersedia pada demo Laravel. Mock Python tetap hanya melayani rekap biaya. Angka, akun, dan token seluruhnya fiktif. Kontrak belum menggantikan integrasi autentikasi F-1 dan masih memerlukan review E-2.
 
 ## Isi paket
 
@@ -35,10 +35,13 @@ Di folder `web/`, pastikan dependensi sudah sesuai package-lock/composer.lock la
 composer install
 npm install
 php artisan key:generate
+php artisan migrate
 php artisan serve --port=8001
 ```
 
-Jika `.env` belum ada, buat salinan dari `.env.example` terlebih dahulu. Aplikasi demo ini memakai mock token untuk autentikasi lokal dan bukan integrasi nyata F-1. Token demo yang diizinkan: `mock-manajemen`, `mock-keuangan`, dan `mock-e2`. Token `mock-karyawan` dan `mock-tenaga-ahli` akan ditolak dengan HTTP 403. Header kosong atau token tidak dikenal mendapat HTTP 401.
+Jika `.env` belum ada, buat salinan dari `.env.example` terlebih dahulu. Jalankan migrasi untuk membuat tabel payroll dan audit. Aplikasi demo ini memakai mock token untuk autentikasi lokal dan bukan integrasi nyata F-1. Pemetaan akun uji dan perannya dijelaskan di `web/README.md`.
+
+Endpoint audit `GET /api/payroll/v1/audit` hanya dapat dibaca oleh `admin_payroll` dengan token `mock-admin-payroll`. Perubahan periode dan komponen disimpan bersama catatan audit dalam satu transaksi. Jika audit gagal ditulis, API membatalkan perubahan dan mengembalikan HTTP 500. Request ulang dengan nilai yang sama tidak membuat catatan perubahan duplikat.
 
 Untuk integrasi API cuti F-4 (tugas pertemuan 6), pastikan konfigurasi F-4 tersedia di web/.env:
 ```env

@@ -2,13 +2,17 @@
   "openapi": "3.0.3",
   "info": {
     "title": "API Rekap Biaya Payroll F-5",
-    "version": "v0.2",
-    "description": "Draf kontrak minggu 3, tanggal 2026-10-13, berdasarkan dokumen minggu 2 v0.2. API-K05-01 mendukung FTR-K05-09 dan UI-K05-09. Konsumen lintas kelompok: E-2. Kontrak belum direview E-2. Q-12, Q-17, format galat, dan autentikasi final masih terbuka. Server contoh mengembalikan fixture fiktif, belum menghitung payroll atau terhubung ke F-1/F-2/F-3/F-4."
+    "version": "v0.3",
+    "description": "Draf revisi implementasi backend lokal, tanggal 2026-12-01. Memuat kontrak rekap v0.2 serta endpoint periode, komponen gaji, dan audit yang tersedia pada demo Laravel. Review E-2, Q-12, Q-17, autentikasi F-1, dan integrasi F-2/F-3 masih terbuka. Identitas akun payroll pada demo adalah simulasi yang dipetakan server, bukan autentikasi produksi."
   },
   "servers": [
     {
       "url": "http://127.0.0.1:8000",
-      "description": "Mock lokal, token dan data demo fiktif"
+      "description": "Mock Python lokal, hanya endpoint rekap biaya"
+    },
+    {
+      "url": "http://127.0.0.1:8001",
+      "description": "Aplikasi Laravel demo, termasuk periode, komponen, dan audit"
     }
   ],
   "tags": [
@@ -19,6 +23,14 @@
     {
       "name": "Periode Payroll",
       "description": "Pengelolaan dan penyiapan periode payroll (FTR-K05-01 / UI-K05-01)."
+    },
+    {
+      "name": "Komponen Gaji",
+      "description": "Pengelolaan nominal komponen gaji per karyawan dan periode."
+    },
+    {
+      "name": "Audit Payroll",
+      "description": "Riwayat perubahan payroll yang hanya dapat dibaca oleh admin payroll."
     }
   ],
   "security": [
@@ -494,7 +506,7 @@
         ],
         "summary": "Memperbarui seluruh data tanggal periode payroll yang ada",
         "operationId": "updatePeriodePayrollFull",
-        "description": "API-K05-05 / FTR-K05-01. Hak akses terbatas pada petugas payroll dan admin payroll. Mewajibkan ketiga tanggal. Memperbarui tanggal periode pada record database yang sama tanpa mengubah UUID.",
+        "description": "API-K05-05 / FTR-K05-01. Hak akses terbatas pada petugas payroll dan admin payroll. Mewajibkan ketiga tanggal. Memperbarui tanggal periode pada record database yang sama tanpa mengubah UUID. Perubahan disimpan bersama audit dalam satu transaksi. Request identik yang dicoba ulang tidak membuat audit duplikat.",
         "x-api-id": "API-K05-05",
         "x-feature-id": "FTR-K05-01",
         "x-ui-id": "UI-K05-01",
@@ -513,6 +525,16 @@
               "format": "uuid"
             },
             "example": "01a1193d-2500-7c01-854b-8bf03c711dde"
+          },
+          {
+            "name": "X-Request-Id",
+            "in": "header",
+            "required": false,
+            "description": "ID korelasi opsional, maksimal 128 karakter aman. Server membuat UUID bila nilai tidak diberikan atau tidak valid.",
+            "schema": {
+              "type": "string",
+              "maxLength": 128
+            }
           }
         ],
         "requestBody": {
@@ -527,11 +549,19 @@
         },
         "responses": {
           "200": {
-            "description": "Perubahan periode payroll berhasil disimpan ke record yang sama.",
+            "description": "Perubahan periode payroll berhasil disimpan ke record yang sama. Bila terjadi perubahan, respons juga mengirim header X-Request-Id dan menyimpan ID tersebut pada audit.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/PeriodePayroll"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "description": "ID korelasi untuk catatan audit perubahan.",
+                "schema": {
+                  "type": "string"
                 }
               }
             }
@@ -587,6 +617,16 @@
           },
           "422": {
             "description": "Validasi input formulir gagal.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Perubahan audit gagal ditulis sehingga perubahan periode dibatalkan.",
             "content": {
               "application/json": {
                 "schema": {
@@ -603,7 +643,7 @@
         ],
         "summary": "Memperbarui sebagian data tanggal periode payroll yang ada",
         "operationId": "updatePeriodePayrollPartial",
-        "description": "API-K05-05 / FTR-K05-01. Hak akses terbatas pada petugas payroll dan admin payroll. Mendukung pembaruan parsial (minimal satu field). Keadaan akhir record divalidasi terhadap data tersimpan tanpa mengubah UUID.",
+        "description": "API-K05-05 / FTR-K05-01. Hak akses terbatas pada petugas payroll dan admin payroll. Mendukung pembaruan parsial (minimal satu field). Keadaan akhir record divalidasi terhadap data tersimpan tanpa mengubah UUID. Perubahan disimpan bersama audit dalam satu transaksi. Request identik yang dicoba ulang tidak membuat audit duplikat.",
         "x-api-id": "API-K05-05",
         "x-feature-id": "FTR-K05-01",
         "x-ui-id": "UI-K05-01",
@@ -622,6 +662,16 @@
               "format": "uuid"
             },
             "example": "01a1193d-2500-7c01-854b-8bf03c711dde"
+          },
+          {
+            "name": "X-Request-Id",
+            "in": "header",
+            "required": false,
+            "description": "ID korelasi opsional, maksimal 128 karakter aman. Server membuat UUID bila nilai tidak diberikan atau tidak valid.",
+            "schema": {
+              "type": "string",
+              "maxLength": 128
+            }
           }
         ],
         "requestBody": {
@@ -636,11 +686,19 @@
         },
         "responses": {
           "200": {
-            "description": "Perubahan periode payroll berhasil disimpan ke record yang sama.",
+            "description": "Perubahan periode payroll berhasil disimpan ke record yang sama. Bila terjadi perubahan, respons juga mengirim header X-Request-Id dan menyimpan ID tersebut pada audit.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/PeriodePayroll"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "description": "ID korelasi untuk catatan audit perubahan.",
+                "schema": {
+                  "type": "string"
                 }
               }
             }
@@ -696,6 +754,16 @@
           },
           "422": {
             "description": "Validasi input formulir gagal.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Perubahan audit gagal ditulis sehingga perubahan periode dibatalkan.",
             "content": {
               "application/json": {
                 "schema": {
@@ -818,6 +886,290 @@
           },
           "503": {
             "description": "Layanan cuti F-4 tidak dapat dihubungi atau sedang tidak tersedia.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/payroll/v1/periode/{periodeId}/komponen": {
+      "get": {
+        "tags": [
+          "Komponen Gaji"
+        ],
+        "summary": "Membaca komponen gaji karyawan pada periode",
+        "operationId": "getPayrollComponent",
+        "description": "Hak akses terbatas pada petugas payroll dan admin payroll.",
+        "x-feature-id": "FTR-K05-02",
+        "x-allowed-roles": [
+          "petugas_payroll",
+          "admin_payroll"
+        ],
+        "parameters": [
+          {
+            "name": "periodeId",
+            "in": "path",
+            "required": true,
+            "description": "UUID periode payroll.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "employeeId",
+            "in": "query",
+            "required": true,
+            "description": "ID referensi karyawan.",
+            "schema": {
+              "type": "string",
+              "maxLength": 64,
+              "pattern": "^[A-Za-z0-9-]+$"
+            },
+            "example": "EMP-001"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Komponen gaji karyawan berhasil dibaca.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayrollComponent"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "UUID periode atau employeeId tidak valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token tidak tersedia atau tidak valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Peran tidak memiliki izin membaca komponen payroll.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Periode atau komponen karyawan tidak ditemukan.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Komponen Gaji"
+        ],
+        "summary": "Menyimpan perubahan komponen gaji",
+        "operationId": "updatePayrollComponent",
+        "description": "Hak akses terbatas pada petugas payroll dan admin payroll. Gaji pokok wajib lebih besar dari nol. Nominal menerima maksimal dua angka desimal. Perubahan komponen dan audit berhasil disimpan dalam satu transaksi. Request identik yang dicoba ulang tidak membuat audit duplikat.",
+        "x-feature-id": "FTR-K05-02",
+        "x-allowed-roles": [
+          "petugas_payroll",
+          "admin_payroll"
+        ],
+        "parameters": [
+          {
+            "name": "periodeId",
+            "in": "path",
+            "required": true,
+            "description": "UUID periode payroll.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-Request-Id",
+            "in": "header",
+            "required": false,
+            "description": "ID korelasi opsional, maksimal 128 karakter aman. Server membuat UUID bila nilai tidak diberikan atau tidak valid.",
+            "schema": {
+              "type": "string",
+              "maxLength": 128
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PayrollComponentInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Komponen gaji berhasil disimpan. Bila terjadi perubahan, respons juga mengirim header X-Request-Id dan menyimpan ID tersebut pada audit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayrollComponent"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "description": "ID korelasi untuk catatan audit perubahan.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "UUID periode tidak valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token tidak tersedia atau tidak valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Peran tidak memiliki izin mengubah komponen payroll.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Periode payroll tidak ditemukan.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Gaji pokok atau field komponen tidak valid. Error tetap menggunakan shape code, message, dan details.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Audit gagal ditulis sehingga perubahan komponen dibatalkan.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/payroll/v1/audit": {
+      "get": {
+        "tags": [
+          "Audit Payroll"
+        ],
+        "summary": "Membaca jejak audit payroll",
+        "operationId": "getPayrollAudit",
+        "description": "Hanya admin payroll yang dapat membaca. Catatan berisi maksimal 100 peristiwa terbaru per halaman. Parameter page memungkinkan seluruh jejak dibaca. Audit hanya tersedia untuk dibaca melalui API; pengguna biasa tidak dapat mengubah atau menghapusnya.",
+        "x-allowed-roles": [
+          "admin_payroll"
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "description": "Nomor halaman positif. Default 1, 100 event per halaman.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Jejak audit payroll berhasil dibaca.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayrollAuditResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token tidak tersedia atau tidak valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Peran tidak memiliki izin membaca audit payroll.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Parameter page bukan bilangan bulat positif.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1007,9 +1359,10 @@
               "PERIODE_NOT_FOUND",
               "METHOD_NOT_ALLOWED",
               "ROUTE_NOT_FOUND",
-              "VALIDATION_ERROR"
+              "VALIDATION_ERROR",
+              "INTERNAL_SERVER_ERROR"
             ],
-            "description": "Kode galat draf. Pemetaan 400/401/403/404 sesuai contoh respons. 405 dan route 404 hanya untuk proteksi mock."
+            "description": "Kode galat draf. Pemetaan 400/401/403/404 sesuai contoh respons. 405 dan route 404 hanya untuk proteksi mock. INTERNAL_SERVER_ERROR digunakan bila penulisan audit gagal dan transaksi dibatalkan."
           },
           "message": {
             "type": "string",
@@ -1300,6 +1653,330 @@
             "type": "string",
             "format": "date-time",
             "example": "2026-10-27T02:00:04Z"
+          }
+        }
+      },
+      "PayrollComponentInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "employeeId",
+          "gajiPokok",
+          "bonus",
+          "bpjsKaryawan",
+          "bpjsPerusahaan",
+          "versiKomponen",
+          "komponen"
+        ],
+        "properties": {
+          "employeeId": {
+            "type": "string",
+            "maxLength": 64,
+            "pattern": "^[A-Za-z0-9-]+$",
+            "example": "EMP-001"
+          },
+          "gajiPokok": {
+            "type": "number",
+            "minimum": 0.01,
+            "maximum": 9999999999999.99,
+            "multipleOf": 0.01,
+            "description": "Wajib lebih besar dari nol. Nominal maksimal dua desimal.",
+            "example": 6500000
+          },
+          "bonus": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 9999999999999.99,
+            "multipleOf": 0.01,
+            "example": 500000
+          },
+          "bpjsKaryawan": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 9999999999999.99,
+            "multipleOf": 0.01,
+            "example": 65000
+          },
+          "bpjsPerusahaan": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 9999999999999.99,
+            "multipleOf": 0.01,
+            "example": 260000
+          },
+          "versiKomponen": {
+            "type": "integer",
+            "minimum": 1,
+            "example": 1
+          },
+          "komponen": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PayrollComponentItem"
+            }
+          }
+        }
+      },
+      "PayrollComponentItem": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "nama",
+          "jenis",
+          "nominal",
+          "aktif"
+        ],
+        "properties": {
+          "nama": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "jenis": {
+            "type": "string",
+            "enum": [
+              "pendapatan",
+              "potongan"
+            ]
+          },
+          "nominal": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 9999999999999.99,
+            "multipleOf": 0.01
+          },
+          "aktif": {
+            "type": "boolean"
+          }
+        }
+      },
+      "PayrollComponent": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "periodeId",
+          "employeeId",
+          "gajiPokok",
+          "bonus",
+          "bpjsKaryawan",
+          "bpjsPerusahaan",
+          "versiKomponen",
+          "komponen",
+          "diperbaruiPada"
+        ],
+        "properties": {
+          "periodeId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "employeeId": {
+            "type": "string",
+            "maxLength": 64,
+            "pattern": "^[A-Za-z0-9-]+$"
+          },
+          "gajiPokok": {
+            "type": "number",
+            "minimum": 0.01,
+            "maximum": 9999999999999.99,
+            "multipleOf": 0.01
+          },
+          "bonus": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 9999999999999.99,
+            "multipleOf": 0.01
+          },
+          "bpjsKaryawan": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 9999999999999.99,
+            "multipleOf": 0.01
+          },
+          "bpjsPerusahaan": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 9999999999999.99,
+            "multipleOf": 0.01
+          },
+          "versiKomponen": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "komponen": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PayrollComponentItem"
+            }
+          },
+          "diperbaruiPada": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "PayrollAuditResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "data",
+          "total",
+          "limit",
+          "page",
+          "lastPage"
+        ],
+        "properties": {
+          "data": {
+            "type": "array",
+            "maxItems": 100,
+            "items": {
+              "$ref": "#/components/schemas/PayrollAuditEvent"
+            }
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "limit": {
+            "type": "integer",
+            "enum": [
+              100
+            ]
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1,
+            "example": 1
+          },
+          "lastPage": {
+            "type": "integer",
+            "minimum": 1,
+            "example": 2
+          }
+        }
+      },
+      "PayrollAuditEvent": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "eventId",
+          "occurredAt",
+          "actor",
+          "action",
+          "object",
+          "before",
+          "after",
+          "result",
+          "requestId"
+        ],
+        "properties": {
+          "eventId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Waktu server dengan offset zona waktu aplikasi."
+          },
+          "actor": {
+            "$ref": "#/components/schemas/PayrollAuditActor"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "periode.tanggal_diperbarui",
+              "komponen_gaji.diperbarui"
+            ]
+          },
+          "object": {
+            "$ref": "#/components/schemas/PayrollAuditObject"
+          },
+          "before": {
+            "type": "object",
+            "nullable": true,
+            "additionalProperties": true,
+            "description": "Nilai relevan sebelum perubahan, null saat komponen pertama dibuat."
+          },
+          "after": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "Nilai relevan setelah perubahan."
+          },
+          "result": {
+            "type": "string",
+            "enum": [
+              "success"
+            ]
+          },
+          "requestId": {
+            "type": "string",
+            "maxLength": 128
+          }
+        }
+      },
+      "PayrollAuditActor": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "role"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "test-payroll-officer-001"
+          },
+          "name": {
+            "type": "string",
+            "example": "Akun Uji Petugas Payroll"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "petugas_payroll",
+              "admin_payroll",
+              "manajemen",
+              "petugas_keuangan",
+              "layanan_e2",
+              "karyawan",
+              "tenaga_ahli"
+            ]
+          }
+        }
+      },
+      "PayrollAuditObject": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "type",
+          "id",
+          "context"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "PeriodePayroll",
+              "KomponenGaji"
+            ]
+          },
+          "id": {
+            "type": "string"
+          },
+          "context": {
+            "type": "object",
+            "nullable": true,
+            "additionalProperties": false,
+            "properties": {
+              "periodeId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "employeeId": {
+                "type": "string",
+                "maxLength": 64
+              }
+            }
           }
         }
       }

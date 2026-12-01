@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Models\PayrollComponent;
 use App\Models\PayrollPeriod;
 use App\Services\F4LeaveService;
+use App\Services\PayrollAuditLogger;
+use App\Services\PayrollMockAuthenticator;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -14,6 +16,11 @@ use Illuminate\Support\Facades\Validator;
 
 class PayrollComponentController extends Controller
 {
+    public function __construct(
+        private readonly PayrollMockAuthenticator $authenticator,
+        private readonly PayrollAuditLogger $auditLogger,
+    ) {}
+
     private const ALLOWED_ROLES = [
         'petugas_payroll',
         'admin_payroll',
@@ -31,12 +38,12 @@ class PayrollComponentController extends Controller
 
     public function show(Request $request, string $periodeId): JsonResponse
     {
-        $role = $this->authenticate($request);
-        if ($role instanceof JsonResponse) {
-            return $role;
+        $actor = $this->authenticator->authenticate($request);
+        if ($actor instanceof JsonResponse) {
+            return $actor;
         }
 
-        if (! in_array($role, self::ALLOWED_ROLES, true)) {
+        if (! in_array($actor->role, self::ALLOWED_ROLES, true)) {
             return $this->forbidden();
         }
 
@@ -77,12 +84,12 @@ class PayrollComponentController extends Controller
 
     public function update(Request $request, string $periodeId): JsonResponse
     {
-        $role = $this->authenticate($request);
-        if ($role instanceof JsonResponse) {
-            return $role;
+        $actor = $this->authenticator->authenticate($request);
+        if ($actor instanceof JsonResponse) {
+            return $actor;
         }
 
-        if (! in_array($role, self::ALLOWED_ROLES, true)) {
+        if (! in_array($actor->role, self::ALLOWED_ROLES, true)) {
             return $this->forbidden();
         }
 
@@ -104,7 +111,7 @@ class PayrollComponentController extends Controller
 
         $validator = Validator::make($request->all(), [
             'employeeId' => ['required', 'string', 'max:64', 'regex:/^[A-Za-z0-9-]+$/'],
-            'gajiPokok' => ['required', 'numeric', 'min:0', 'max:9999999999999.99', 'decimal:0,2'],
+            'gajiPokok' => ['required', 'numeric', 'gt:0', 'max:9999999999999.99', 'decimal:0,2'],
             'bonus' => ['required', 'numeric', 'min:0', 'max:9999999999999.99', 'decimal:0,2'],
             'bpjsKaryawan' => ['required', 'numeric', 'min:0', 'max:9999999999999.99', 'decimal:0,2'],
             'bpjsPerusahaan' => ['required', 'numeric', 'min:0', 'max:9999999999999.99', 'decimal:0,2'],
@@ -133,34 +140,69 @@ class PayrollComponentController extends Controller
             $data['komponen'],
         );
 
-        $component = DB::transaction(function () use ($period, $data): PayrollComponent {
-            return PayrollComponent::query()->updateOrCreate(
-                [
-                    'payroll_period_id' => $period->id,
-                    'employee_id' => $data['employeeId'],
-                ],
-                [
-                    'gaji_pokok' => $data['gajiPokok'],
-                    'bonus' => $data['bonus'],
-                    'bpjs_karyawan' => $data['bpjsKaryawan'],
-                    'bpjs_perusahaan' => $data['bpjsPerusahaan'],
-                    'komponen' => $data['komponen'],
-                    'versi_komponen' => $data['versiKomponen'],
-                ],
-            );
+        [$component, $requestId] = DB::transaction(function () use ($period, $data, $request, $actor): array {
+            $existing = PayrollComponent::query()
+                ->where('payroll_period_id', $period->id)
+                ->where('employee_id', $data['employeeId'])
+                ->lockForUpdate()
+                ->first();
+            $before = $existing === null ? null : $this->componentAuditValues($existing);
+            $requestedValues = $this->componentInputAuditValues($data);
+
+            if ($existing !== null && $before === $requestedValues) {
+                $component = $existing;
+            } else {
+                $component = PayrollComponent::query()->updateOrCreate(
+                    [
+                        'payroll_period_id' => $period->id,
+                        'employee_id' => $data['employeeId'],
+                    ],
+                    [
+                        'gaji_pokok' => $data['gajiPokok'],
+                        'bonus' => $data['bonus'],
+                        'bpjs_karyawan' => $data['bpjsKaryawan'],
+                        'bpjs_perusahaan' => $data['bpjsPerusahaan'],
+                        'komponen' => $data['komponen'],
+                        'versi_komponen' => $data['versiKomponen'],
+                    ],
+                );
+            }
+
+            $after = $this->componentAuditValues($component);
+            $requestId = null;
+
+            if ($before !== $after) {
+                $requestId = $this->auditLogger->record(
+                    $request,
+                    $actor,
+                    'komponen_gaji.diperbarui',
+                    'KomponenGaji',
+                    $component->getKey(),
+                    $before,
+                    $after,
+                    [
+                        'periodeId' => (string) ($period->uuid ?: $period->id),
+                        'employeeId' => $data['employeeId'],
+                    ],
+                );
+            }
+
+            return [$component, $requestId];
         });
 
-        return response()->json($this->componentPayload($period, $component), 200);
+        $headers = $requestId === null ? [] : ['X-Request-Id' => $requestId];
+
+        return response()->json($this->componentPayload($period, $component), 200, $headers);
     }
 
     public function preview(Request $request, string $periodeId, F4LeaveService $leaveService): JsonResponse
     {
-        $role = $this->authenticate($request);
-        if ($role instanceof JsonResponse) {
-            return $role;
+        $actor = $this->authenticator->authenticate($request);
+        if ($actor instanceof JsonResponse) {
+            return $actor;
         }
 
-        if (! in_array($role, self::ALLOWED_ROLES, true)) {
+        if (! in_array($actor->role, self::ALLOWED_ROLES, true)) {
             return $this->forbidden();
         }
 
@@ -327,6 +369,38 @@ class PayrollComponentController extends Controller
         ];
     }
 
+    private function componentAuditValues(PayrollComponent $component): array
+    {
+        return [
+            'gajiPokok' => $this->centsToAmount($this->amountToCents($component->gaji_pokok)),
+            'bonus' => $this->centsToAmount($this->amountToCents($component->bonus)),
+            'bpjsKaryawan' => $this->centsToAmount($this->amountToCents($component->bpjs_karyawan)),
+            'bpjsPerusahaan' => $this->centsToAmount($this->amountToCents($component->bpjs_perusahaan)),
+            'versiKomponen' => $component->versi_komponen,
+            'komponen' => array_map(
+                fn (array $item): array => [
+                    'nama' => $item['nama'],
+                    'jenis' => $item['jenis'],
+                    'nominal' => $this->centsToAmount($this->amountToCents($item['nominal'])),
+                    'aktif' => (bool) $item['aktif'],
+                ],
+                $component->komponen,
+            ),
+        ];
+    }
+
+    private function componentInputAuditValues(array $data): array
+    {
+        return [
+            'gajiPokok' => $this->centsToAmount($this->amountToCents($data['gajiPokok'])),
+            'bonus' => $this->centsToAmount($this->amountToCents($data['bonus'])),
+            'bpjsKaryawan' => $this->centsToAmount($this->amountToCents($data['bpjsKaryawan'])),
+            'bpjsPerusahaan' => $this->centsToAmount($this->amountToCents($data['bpjsPerusahaan'])),
+            'versiKomponen' => $data['versiKomponen'],
+            'komponen' => $data['komponen'],
+        ];
+    }
+
     private function amountToCents(int|float|string $amount): int
     {
         return (int) round((float) $amount * 100);
@@ -335,27 +409,6 @@ class PayrollComponentController extends Controller
     private function centsToAmount(int $amount): int|float
     {
         return $amount % 100 === 0 ? intdiv($amount, 100) : round($amount / 100, 2);
-    }
-
-    private function authenticate(Request $request): string|JsonResponse
-    {
-        $token = $request->bearerToken();
-        if ($token === null || $token === '') {
-            return $this->unauthorized();
-        }
-
-        $roles = [
-            'mock-payroll' => 'petugas_payroll',
-            'mock-petugas-payroll' => 'petugas_payroll',
-            'mock-admin-payroll' => 'admin_payroll',
-            'mock-manajemen' => 'manajemen',
-            'mock-keuangan' => 'petugas_keuangan',
-            'mock-e2' => 'layanan_e2',
-            'mock-karyawan' => 'karyawan',
-            'mock-tenaga-ahli' => 'tenaga_ahli',
-        ];
-
-        return $roles[$token] ?? $this->unauthorized();
     }
 
     private function findPeriod(string $periodeId): PayrollPeriod|JsonResponse
@@ -403,17 +456,6 @@ class PayrollComponentController extends Controller
     private function isValidEmployeeId(string $employeeId): bool
     {
         return preg_match('/^[A-Za-z0-9-]+$/', $employeeId) === 1 && strlen($employeeId) <= 64;
-    }
-
-    private function unauthorized(): JsonResponse
-    {
-        return response()->json([
-            'code' => 'UNAUTHORIZED',
-            'message' => 'Token tidak tersedia atau tidak valid.',
-            'details' => [],
-        ], 401, [
-            'WWW-Authenticate' => 'Bearer',
-        ]);
     }
 
     private function forbidden(): JsonResponse

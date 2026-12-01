@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\PayrollPeriod;
 use App\Services\F4LeaveService;
+use App\Services\PayrollAuditLogger;
+use App\Services\PayrollMockAuthenticator;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -13,6 +15,11 @@ use Illuminate\Support\Str;
 
 class PayrollPeriodController extends Controller
 {
+    public function __construct(
+        private readonly PayrollMockAuthenticator $authenticator,
+        private readonly PayrollAuditLogger $auditLogger,
+    ) {}
+
     private const ALLOWED_READ_ROLES = [
         'petugas_payroll',
         'admin_payroll',
@@ -38,12 +45,12 @@ class PayrollPeriodController extends Controller
      */
     public function index(Request $request): JsonResponse
     {
-        $role = $this->authenticate($request);
-        if ($role instanceof JsonResponse) {
-            return $role;
+        $actor = $this->authenticator->authenticate($request);
+        if ($actor instanceof JsonResponse) {
+            return $actor;
         }
 
-        if (! in_array($role, self::ALLOWED_READ_ROLES, true)) {
+        if (! in_array($actor->role, self::ALLOWED_READ_ROLES, true)) {
             return $this->forbidden('Pemanggil tidak memiliki izin membaca daftar periode payroll.');
         }
 
@@ -61,12 +68,12 @@ class PayrollPeriodController extends Controller
      */
     public function show(Request $request, string $periodeId): JsonResponse
     {
-        $role = $this->authenticate($request);
-        if ($role instanceof JsonResponse) {
-            return $role;
+        $actor = $this->authenticator->authenticate($request);
+        if ($actor instanceof JsonResponse) {
+            return $actor;
         }
 
-        if (! in_array($role, self::ALLOWED_READ_ROLES, true)) {
+        if (! in_array($actor->role, self::ALLOWED_READ_ROLES, true)) {
             return $this->forbidden('Pemanggil tidak memiliki izin membaca detail periode payroll.');
         }
 
@@ -88,12 +95,12 @@ class PayrollPeriodController extends Controller
      */
     public function store(Request $request): JsonResponse
     {
-        $role = $this->authenticate($request);
-        if ($role instanceof JsonResponse) {
-            return $role;
+        $actor = $this->authenticator->authenticate($request);
+        if ($actor instanceof JsonResponse) {
+            return $actor;
         }
 
-        if (! in_array($role, self::ALLOWED_WRITE_ROLES, true)) {
+        if (! in_array($actor->role, self::ALLOWED_WRITE_ROLES, true)) {
             return $this->forbidden('Hanya petugas atau admin payroll yang memiliki izin membuat periode payroll.');
         }
 
@@ -157,12 +164,12 @@ class PayrollPeriodController extends Controller
      */
     private function handleUpdate(Request $request, string $periodeId, bool $isPatch): JsonResponse
     {
-        $role = $this->authenticate($request);
-        if ($role instanceof JsonResponse) {
-            return $role;
+        $actor = $this->authenticator->authenticate($request);
+        if ($actor instanceof JsonResponse) {
+            return $actor;
         }
 
-        if (! in_array($role, self::ALLOWED_WRITE_ROLES, true)) {
+        if (! in_array($actor->role, self::ALLOWED_WRITE_ROLES, true)) {
             return $this->forbidden('Hanya petugas atau admin payroll yang memiliki izin mengubah periode payroll.');
         }
 
@@ -215,17 +222,40 @@ class PayrollPeriodController extends Controller
         $akhir = array_key_exists('tanggalAkhir', $rawInput) ? (string) $rawInput['tanggalAkhir'] : $existingAkhir;
         $bayar = array_key_exists('tanggalPembayaran', $rawInput) ? (string) $rawInput['tanggalPembayaran'] : $existingBayar;
 
-        DB::transaction(function () use ($period, $mulai, $akhir, $bayar) {
+        [$period, $requestId] = DB::transaction(function () use ($period, $mulai, $akhir, $bayar, $request, $actor): array {
+            $period = PayrollPeriod::query()
+                ->whereKey($period->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+            $before = $this->periodDateValues($period);
             $period->fill([
                 'tanggal_mulai' => $mulai,
                 'tanggal_akhir' => $akhir,
                 'tanggal_pembayaran' => $bayar,
                 'nama_periode' => PayrollPeriod::generateNamaPeriode($mulai),
             ]);
-            $period->save();
+            $after = $this->periodDateValues($period);
+            $requestId = null;
+
+            if ($before !== $after) {
+                $period->save();
+                $requestId = $this->auditLogger->record(
+                    $request,
+                    $actor,
+                    'periode.tanggal_diperbarui',
+                    'PeriodePayroll',
+                    $period->uuid ?: $period->id,
+                    $before,
+                    $after,
+                );
+            }
+
+            return [$period, $requestId];
         });
 
-        return response()->json($period->fresh()->toResponseArray(), 200);
+        $headers = $requestId === null ? [] : ['X-Request-Id' => $requestId];
+
+        return response()->json($period->fresh()->toResponseArray(), 200, $headers);
     }
 
     /**
@@ -234,12 +264,12 @@ class PayrollPeriodController extends Controller
      */
     public function getLeaveStatus(Request $request, string $periodeId, F4LeaveService $leaveService): JsonResponse
     {
-        $role = $this->authenticate($request);
-        if ($role instanceof JsonResponse) {
-            return $role;
+        $actor = $this->authenticator->authenticate($request);
+        if ($actor instanceof JsonResponse) {
+            return $actor;
         }
 
-        if (! in_array($role, self::ALLOWED_WRITE_ROLES, true)) {
+        if (! in_array($actor->role, self::ALLOWED_WRITE_ROLES, true)) {
             return $this->forbidden('Hanya petugas atau admin payroll yang memiliki izin mengambil data cuti karyawan.');
         }
 
@@ -495,51 +525,19 @@ class PayrollPeriodController extends Controller
     private function findPeriod(string $id): ?PayrollPeriod
     {
         $normalized = strtolower($id);
+
         return PayrollPeriod::whereRaw('LOWER(id) = ?', [$normalized])
             ->orWhereRaw('LOWER(uuid) = ?', [$normalized])
             ->first();
     }
 
-    /**
-     * Resolusi peran berdasarkan token.
-     */
-    private function authenticate(Request $request): string|JsonResponse
+    private function periodDateValues(PayrollPeriod $period): array
     {
-        $token = $request->bearerToken();
-
-        if ($token === null || $token === '') {
-            return $this->unauthorized();
-        }
-
-        $roles = [
-            'mock-payroll' => 'petugas_payroll',
-            'mock-petugas-payroll' => 'petugas_payroll',
-            'mock-admin-payroll' => 'admin_payroll',
-            'mock-manajemen' => 'manajemen',
-            'mock-keuangan' => 'petugas_keuangan',
-            'mock-e2' => 'layanan_e2',
-            'mock-karyawan' => 'karyawan',
-            'mock-tenaga-ahli' => 'tenaga_ahli',
+        return [
+            'tanggalMulai' => $period->tanggal_mulai ? Carbon::parse($period->tanggal_mulai)->format('Y-m-d') : null,
+            'tanggalAkhir' => $period->tanggal_akhir ? Carbon::parse($period->tanggal_akhir)->format('Y-m-d') : null,
+            'tanggalPembayaran' => $period->tanggal_pembayaran ? Carbon::parse($period->tanggal_pembayaran)->format('Y-m-d') : null,
         ];
-
-        $role = $roles[$token] ?? null;
-
-        if ($role === null) {
-            return $this->unauthorized();
-        }
-
-        return $role;
-    }
-
-    private function unauthorized(): JsonResponse
-    {
-        return response()->json([
-            'code' => 'UNAUTHORIZED',
-            'message' => 'Token tidak tersedia atau tidak valid.',
-            'details' => [],
-        ], 401, [
-            'WWW-Authenticate' => 'Bearer',
-        ]);
     }
 
     private function forbidden(string $message = 'Pemanggil tidak memiliki izin untuk operasi ini.'): JsonResponse

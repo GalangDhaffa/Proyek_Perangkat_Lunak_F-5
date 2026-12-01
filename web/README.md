@@ -205,6 +205,60 @@ Token `F4_TOKEN` hanya disimpan di sisi backend Laravel dan tidak pernah dikirim
 - F-4 saat ini berjalan dengan `employeeSource: seed` (data karyawan `EMP-001` merujuk seed lokal).
 - Data cuti yang diambil adalah untuk informasi penyiapan periode payroll (belum dihitung otomatis sebagai potongan gaji payroll atau klaim kesiapan modul payroll secara utuh).
 
+### 4. Komponen Gaji dan Audit (tugas Minggu 9)
+
+```
+GET /api/payroll/v1/periode/{periodeId}/komponen?employeeId=EMP-001
+PUT /api/payroll/v1/periode/{periodeId}/komponen
+GET /api/payroll/v1/audit
+```
+
+Komponen dan perubahan tanggal periode hanya dapat diubah oleh `petugas_payroll` atau `admin_payroll`. `gajiPokok` wajib lebih dari nol. Semua nominal menerima paling banyak dua angka desimal, dan respons penolakan tetap memakai `code`, `message`, serta `details` dengan HTTP 422. Tanggal akhir periode harus sama dengan atau setelah tanggal mulai.
+
+Setiap perubahan tanggal periode atau nilai pada Komponen Gaji menyimpan nilai sebelum/sesudah, pelaku, peran, waktu server ber-offset zona waktu, ID peristiwa, hasil, dan `requestId`. Perubahan bisnis dan audit memakai satu transaksi. Kegagalan tulis audit membatalkan perubahan bisnis dan menghasilkan HTTP 500. PUT/PATCH identik dapat dicoba ulang dan tidak membuat audit duplikat maupun memperbarui waktu perubahan.
+
+Audit tersimpan pada tabel `payroll_audit_logs` di database aplikasi. Hanya `admin_payroll` dapat membaca. Endpoint mengembalikan maksimal 100 peristiwa terbaru per halaman dan menyediakan `page` untuk membaca seluruh riwayat. API tidak menyediakan operasi ubah/hapus audit, dan model audit menolak perubahan/penghapusan melalui Eloquent.
+
+| Token | Akun uji pada audit | Peran | Izin audit |
+| --- | --- | --- | --- |
+| `mock-payroll` / `mock-petugas-payroll` | `test-payroll-officer-001`, Akun Uji Petugas Payroll | petugas_payroll | Tidak dapat membaca |
+| `mock-admin-payroll` | `test-payroll-admin-001`, Akun Uji Admin Payroll | admin_payroll | Dapat membaca |
+| `mock-manajemen` | `test-management-001`, Akun Uji Manajemen | manajemen | Ditolak |
+| `mock-keuangan` | `test-finance-001`, Akun Uji Keuangan | petugas_keuangan | Ditolak |
+| `mock-e2` | `test-e2-service-001`, Akun Uji Layanan E-2 | layanan_e2 | Ditolak |
+
+Identitas di atas berasal dari pemetaan token yang diproses backend dan disimpan pada event audit agar dapat ditelusuri di demo. Token serta identitas ini adalah simulasi lokal, bukan sesi pengguna atau integrasi F-1. Penggantian ke identitas autentikasi produksi perlu menunggu kontrak F-1 dan pemetaan perannya.
+
+Contoh perubahan gaji pokok:
+
+```http
+PUT /api/payroll/v1/periode/01a1193d-2500-7c88-854b-8bf03c711dde/komponen HTTP/1.1
+Authorization: Bearer mock-payroll
+Content-Type: application/json
+X-Request-Id: component-change-001
+
+{
+  "employeeId": "EMP-001",
+  "gajiPokok": 7000000,
+  "bonus": 500000,
+  "bpjsKaryawan": 65000,
+  "bpjsPerusahaan": 260000,
+  "versiKomponen": 2,
+  "komponen": []
+}
+```
+
+Respons berhasil mengembalikan objek komponen dengan HTTP 200 dan header `X-Request-Id: component-change-001`. Gaji nol, negatif, kosong, atau nominal dengan lebih dari dua angka desimal ditolak tanpa mengganti data yang sebelumnya tersimpan.
+
+Untuk membaca jejak audit:
+
+```http
+GET /api/payroll/v1/audit?page=1 HTTP/1.1
+Authorization: Bearer mock-admin-payroll
+```
+
+Respons mencakup `data`, `total`, `limit`, `page`, dan `lastPage`. Setiap item memakai `eventId`, `occurredAt`, `actor` (`id`, `name`, `role`), `action`, `object` (`type`, `id`, `context`), `before`, `after`, `result`, dan `requestId`. Respons yang benar-benar mengubah data juga mengirim header `X-Request-Id`; bila klien tidak mengirim ID korelasi valid, backend membuat UUID.
+
 ### ID periode fixture demo & database
 
 | Skenario | periodeId |
