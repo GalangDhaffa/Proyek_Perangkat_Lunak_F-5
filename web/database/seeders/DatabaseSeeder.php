@@ -23,10 +23,7 @@ class DatabaseSeeder extends Seeder
         ]);
 
         $this->call(PayrollPeriodSeeder::class);
-<<<<<<< HEAD
         $this->call(BpjsRuleSeeder::class);
-=======
         $this->call(ExpertTerminSeeder::class);
->>>>>>> origin/main
     }
 }

@@ -1,13 +1,12 @@
 <?php
 
-<<<<<<< HEAD
 use App\Http\Controllers\Api\BpjsRuleController;
-=======
 use App\Http\Controllers\Api\ExpertTerminController;
->>>>>>> origin/main
+use App\Http\Controllers\Api\PayrollApprovalController;
 use App\Http\Controllers\Api\PayrollAuditLogController;
 use App\Http\Controllers\Api\PayrollComponentController;
 use App\Http\Controllers\Api\PayrollPeriodController;
+use App\Http\Controllers\Api\PayrollSlipController;
 use App\Http\Controllers\Api\RekapBiayaController;
 use App\Http\Controllers\Api\SdmReferenceController;
 use Illuminate\Support\Facades\Route;
@@ -35,6 +34,19 @@ Route::prefix('payroll/v1')->group(function () {
     Route::put('/periode/{periodeId}', [PayrollPeriodController::class, 'updateFull']);
     Route::patch('/periode/{periodeId}', [PayrollPeriodController::class, 'updatePartial']);
     Route::get('/audit', [PayrollAuditLogController::class, 'index']);
+
+    // Hitung, ajukan, dan putuskan payroll (FTR-K05-05)
+    Route::post('/periode/{id}/hitung', [PayrollApprovalController::class, 'calculate']);
+    Route::post('/periode/{id}/ajukan', [PayrollApprovalController::class, 'submit']);
+    Route::post('/periode/{id}/keputusan', [PayrollApprovalController::class, 'decide']);
+    Route::get('/periode/{id}/keputusan', [PayrollApprovalController::class, 'history']);
+
+    // Penerbitan, pembacaan, koreksi, dan PDF slip gaji (FTR-K05-06/07)
+    Route::post('/periode/{id}/slip/terbit', [PayrollSlipController::class, 'issue']);
+    Route::post('/slip/{slipId}/koreksi', [PayrollSlipController::class, 'correct']);
+    Route::get('/slip', [PayrollSlipController::class, 'index']);
+    Route::get('/slip/{slipId}', [PayrollSlipController::class, 'show']);
+    Route::get('/slip/{slipId}/pdf', [PayrollSlipController::class, 'pdf']);
 
     // Aturan dan riwayat tarif BPJS (FTR-K05-03)
     Route::get('/bpjs', [BpjsRuleController::class, 'index']);

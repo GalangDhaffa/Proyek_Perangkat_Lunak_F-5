@@ -7,6 +7,7 @@ use App\Models\PayrollComponent;
 use App\Models\PayrollPeriod;
 use App\Services\F4LeaveService;
 use App\Services\PayrollAuditLogger;
+use App\Services\PayrollCalculationService;
 use App\Services\PayrollMockAuthenticator;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
@@ -204,8 +205,12 @@ class PayrollComponentController extends Controller
         return response()->json($this->componentPayload($period, $component), 200, $headers);
     }
 
-    public function preview(Request $request, string $periodeId, F4LeaveService $leaveService): JsonResponse
-    {
+    public function preview(
+        Request $request,
+        string $periodeId,
+        F4LeaveService $leaveService,
+        PayrollCalculationService $calculationService,
+    ): JsonResponse {
         $actor = $this->authenticator->authenticate($request);
         if ($actor instanceof JsonResponse) {
             return $actor;
@@ -318,41 +323,11 @@ class PayrollComponentController extends Controller
             $workingDays += (int) $item['workingDaysInRange'];
         }
 
-        $activeComponents = array_filter(
-            $component->komponen,
-            static fn (array $item): bool => $item['aktif'] === true,
-        );
-        $incomeComponents = 0;
-        $deductionComponents = 0;
-
-        foreach ($activeComponents as $item) {
-            if ($item['jenis'] === 'pendapatan') {
-                $incomeComponents += $this->amountToCents($item['nominal']);
-            } else {
-                $deductionComponents += $this->amountToCents($item['nominal']);
-            }
-        }
-
-        $baseSalary = $this->amountToCents($component->gaji_pokok);
-        $bonus = $this->amountToCents($component->bonus);
-        $employeeBpjs = $this->amountToCents($component->bpjs_karyawan);
-        $employerBpjs = $this->amountToCents($component->bpjs_perusahaan);
-        $income = $baseSalary + $incomeComponents + $bonus;
-        $netSalary = $income - $deductionComponents - $employeeBpjs;
+        $calculation = $calculationService->calculate($component);
 
         return response()->json([
             'periodeId' => (string) ($period->uuid ?: $period->id),
-            'employeeId' => $employeeId,
-            'versiKomponen' => $component->versi_komponen,
-            'gajiPokok' => $this->centsToAmount($baseSalary),
-            'bonus' => $this->centsToAmount($bonus),
-            'bpjsKaryawan' => $this->centsToAmount($employeeBpjs),
-            'bpjsPerusahaan' => $this->centsToAmount($employerBpjs),
-            'komponenPendapatan' => $this->centsToAmount($incomeComponents),
-            'komponenPotongan' => $this->centsToAmount($deductionComponents),
-            'totalPendapatan' => $this->centsToAmount($income),
-            'totalPotongan' => $this->centsToAmount($deductionComponents),
-            'totalGajiBersih' => $this->centsToAmount($netSalary),
+            ...$calculation,
             'cuti' => [
                 'from' => $from,
                 'to' => $to,

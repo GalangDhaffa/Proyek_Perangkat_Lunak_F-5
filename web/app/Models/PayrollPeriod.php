@@ -15,6 +15,7 @@ class PayrollPeriod extends Model
     protected $table = 'payroll_periods';
 
     public $incrementing = false;
+
     protected $keyType = 'string';
 
     protected $fillable = [
@@ -36,6 +37,16 @@ class PayrollPeriod extends Model
     public function payrollComponents(): HasMany
     {
         return $this->hasMany(PayrollComponent::class);
+    }
+
+    public function decisions(): HasMany
+    {
+        return $this->hasMany(PayrollDecision::class);
+    }
+
+    public function payrollSlips(): HasMany
+    {
+        return $this->hasMany(PayrollSlip::class);
     }
 
     protected static function booted(): void
@@ -78,7 +89,7 @@ class PayrollPeriod extends Model
             9 => 'September', 10 => 'Oktober', 11 => 'November', 12 => 'Desember',
         ];
 
-        return ($months[$carbon->month] ?? $carbon->format('F')) . ' ' . $carbon->year;
+        return ($months[$carbon->month] ?? $carbon->format('F')).' '.$carbon->year;
     }
 
     /**
