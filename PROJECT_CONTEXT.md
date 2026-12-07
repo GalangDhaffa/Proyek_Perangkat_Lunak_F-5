@@ -1,6 +1,6 @@
 # Konteks proyek ERP F5
 
-Diperbarui pada 1 Desember 2026 berdasarkan instruksi tugas Minggu 9. File ini merangkum keputusan dan batas proyek, bukan pengganti source code atau kontrak OpenAPI. Status pekerjaan ada di [PROGRESS.md](PROGRESS.md), aturan kerja ada di [AGENTS.md](AGENTS.md).
+Diperbarui pada 7 Desember 2026 berdasarkan instruksi integrasi F-1/F-2. File ini merangkum keputusan dan batas proyek, bukan pengganti source code atau kontrak OpenAPI. Status pekerjaan ada di [PROGRESS.md](PROGRESS.md), aturan kerja ada di [AGENTS.md](AGENTS.md).
 
 ## Identitas dan sumber
 
@@ -10,7 +10,7 @@ Diperbarui pada 1 Desember 2026 berdasarkan instruksi tugas Minggu 9. File ini m
 - Repository: https://github.com/GalangDhaffa/Proyek_Perangkat_Lunak_F-5
 - Sumber kebutuhan: backlog dan dokumen minggu 2, spesifikasi fitur minimum, rancangan UI, skema data, serta daftar kontrak API yang telah direvisi.
 - Skema data awal hasil pekerjaan teman yang dipilih pengguna tetap menjadi acuan. Jangan mengganti model data dengan rancangan baru tanpa kebutuhan yang jelas.
-- Acuan teknis rekap: kontrak isi API-K05-01 v0.2, disalin dalam paket OpenAPI v0.3 yang juga mendokumentasikan endpoint lokal periode, komponen gaji, dan audit. Review E-2 atas kontrak masih terbuka.
+- Acuan teknis rekap: kontrak isi API-K05-01 v0.2, disalin dalam paket OpenAPI v0.4 yang juga mendokumentasikan endpoint lokal periode, komponen gaji, audit, dan referensi SDM. Review E-2 atas kontrak masih terbuka.
 - Acuan visual: prototype Figma terbaru yang ditentukan tim. Link/frame final belum diberikan dalam percakapan ini.
 - Acuan tugas sesi 4: screenshot Kontrak API Final untuk Asesmen UTS dan template Laporan Demo Alur Lokal Pertama. Dokumen tugas tetap menjadi sumber persyaratan resmi.
 
@@ -154,6 +154,13 @@ OpenAPI v0.3 mencakup rekap biaya, operasi periode/cuti, endpoint komponen yang 
 | F-4 | Produsen status cuti | API-K04-07, GET /api/v1/leave-status. |
 | E-2 | Konsumen rekap biaya F-5 | Kecukupan field, definisi totalBiaya, dan status payroll yang boleh masuk rekap. |
 
+Kontrak integrasi yang digunakan pada 7 Desember 2026:
+
+- F-1 v1.0: F-5 memverifikasi Bearer token dengan `GET {F1_BASE_URL}{F1_VERIFY_PATH}` (`/api/v1/auth/me` secara default). Respons identitas berada di `data` dan memuat `akunId`, `employeeId`, `nama`, `kodePeran`, `jabatan`, serta `status`. Pemetaan case-insensitive: `ADMIN` ke `admin_payroll`; `AM` dan `PETUGAS_PAYROLL` ke `petugas_payroll`; `CEO`, `COO`, `CTO`, dan `APPROVER_PAYROLL` ke `approver_payroll`; `PM` ke `pm`; `PETUGAS_KEUANGAN` dan `FINANCE` ke `petugas_keuangan`; role `MANAJEMEN`, `LAYANAN_E2`, `KARYAWAN`, dan `TENAGA_AHLI` dipetakan ke nama role F-5 yang sama.
+- F-2 v1.1 / API-K02-16: F-5 membaca `GET /api/v1/referensi/sdm`. Respons dapat menempatkan array referensi pada `data` atau `items`; field yang dipakai adalah `employeeId`, `nomorPegawai`, `namaLengkap`, `jabatanId`, `namaJabatan`, dan `statusKerja`.
+- F-2 mode mock menggunakan seed lokal dengan `source: seed_mock`. Mode live mengembalikan error 502/503 saat upstream gagal, tanpa fallback ke data seed.
+- Tes integrasi menggunakan `Http::fake()`. Ini memverifikasi kontrak request/response di sisi F-5, bukan koneksi langsung ke layanan upstream.
+
 Tidak ada panggilan API langsung ke D-1. Q-14 tetap menanyakan apakah ID proyek dan penugasan PM tersedia dalam data kontrak F-2. Sumber data rekap adalah internal F-5, jadi demo rekap dari fixture tidak otomatis membuktikan integrasi F-2/F-3/F-4.
 
 Kesepakatan spesifikasi F-4 yang disampaikan pengguna pada 18 Oktober 2026:
@@ -171,7 +178,7 @@ Kesepakatan spesifikasi F-4 yang disampaikan pengguna pada 18 Oktober 2026:
 - Q-12: dasar pengelompokan pembayaran termin per periode.
 - Q-17: definisi total biaya, status yang masuk rekap, serta kebutuhan E-2.
 - Q-14: ID proyek dan penugasan PM dalam data kontrak F-2.
-- Autentikasi F-1, kredensial layanan, dan kesepakatan lintas kelas belum final.
+- Ketersediaan upstream, kredensial/token produksi, dan pengujian langsung F-1/F-2 belum diverifikasi. Kesepakatan lintas kelas tetap perlu dikonfirmasi.
 - Link/frame Figma yang dipakai pengembang, pilihan database, serta operasi sumber pilihan periode belum dikonfirmasi dalam sesi ini.
 - Pertanyaan kebijakan payroll lain pada dokumen minggu 2 tetap berlaku. Nomor Q milik F-4 tidak boleh otomatis disamakan dengan nomor Q F-5.
 

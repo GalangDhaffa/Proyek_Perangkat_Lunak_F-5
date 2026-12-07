@@ -8,5 +8,7 @@ final readonly class PayrollActor
         public string $id,
         public string $name,
         public string $role,
+        public ?string $employeeId = null,
+        public ?string $jobTitle = null,
     ) {}
 }
