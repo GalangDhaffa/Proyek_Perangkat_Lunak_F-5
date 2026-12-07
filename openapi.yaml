@@ -1,41 +1,17 @@
 openapi: 3.0.3
 info:
   title: API Rekap Biaya Payroll F-5
-  version: v0.4
-<<<<<<< HEAD
-  description: 'Draf revisi implementasi backend lokal, tanggal 2026-12-07. Memuat
-    kontrak rekap v0.2 serta endpoint periode, komponen gaji, audit, dan konfigurasi
-    BPJS yang tersedia pada demo Laravel. Review E-2, Q-12, Q-17, autentikasi F-1,
-    dan integrasi F-2/F-3 masih terbuka. Identitas akun payroll pada demo adalah
-    simulasi yang dipetakan server, bukan autentikasi produksi.'
-=======
+  version: v0.5
   description: 'Draf implementasi backend lokal, tanggal 2026-12-07. Memuat kontrak
-<<<<<<< HEAD
-    rekap v0.2, endpoint payroll lokal, autentikasi F-1 v1.0, serta referensi SDM
-    F-2 v1.1. Integrasi upstream diuji dengan HTTP fake, bukan layanan produksi.
-    Review E-2, Q-12, Q-17, dan integrasi F-3 masih terbuka. Token mock bukan
-    autentikasi produksi.'
-=======
-    rekap v0.2 serta endpoint periode, komponen gaji, termin tenaga ahli, dan audit
-    pada demo Laravel. Pembayaran termin untuk rekap memakai tanggalBayar di rentang
-    periode sebagai pilihan implementasi sementara. Review E-2, Q-12, Q-17,
-    autentikasi F-1, dan integrasi F-2/F-3 masih terbuka. Identitas akun demo adalah
-    simulasi yang dipetakan server, bukan autentikasi produksi.'
->>>>>>> 8ce76bb4c90882b1634d1b5130dc01e9541cdd77
->>>>>>> origin/main
+    rekap v0.2 serta endpoint payroll, BPJS, termin tenaga ahli, persetujuan, slip,
+    autentikasi F-1 v1.0, dan referensi SDM F-2 v1.1. Integrasi upstream diuji dengan
+    HTTP fake, bukan layanan produksi. Review E-2, Q-12, Q-17, dan integrasi F-3
+    masih terbuka. Token mock bukan autentikasi produksi.'
 servers:
 - url: http://127.0.0.1:8000
   description: Mock Python lokal, hanya endpoint rekap biaya
 - url: http://127.0.0.1:8001
-<<<<<<< HEAD
-  description: Aplikasi Laravel demo, termasuk periode, komponen, audit, dan BPJS
-=======
-<<<<<<< HEAD
-  description: Aplikasi Laravel demo, termasuk payroll, autentikasi, dan referensi SDM
-=======
-  description: Aplikasi Laravel demo, termasuk periode, komponen, termin, dan audit
->>>>>>> 8ce76bb4c90882b1634d1b5130dc01e9541cdd77
->>>>>>> origin/main
+  description: Aplikasi Laravel demo, termasuk payroll, BPJS, termin, persetujuan, dan slip
 tags:
 - name: Rekap Biaya
   description: Agregat payroll dan pembayaran termin per periode.
@@ -45,18 +21,16 @@ tags:
   description: Pengelolaan nominal komponen gaji per karyawan dan periode.
 - name: Audit Payroll
   description: Riwayat perubahan payroll yang hanya dapat dibaca oleh admin payroll.
-<<<<<<< HEAD
 - name: Aturan BPJS
   description: Pembacaan aturan tarif BPJS dan pengelolaan admin-only beserta riwayat audit.
-=======
-<<<<<<< HEAD
 - name: Referensi SDM
   description: Referensi karyawan dari layanan F-2 atau seed mock lokal.
-=======
 - name: Termin Tenaga Ahli
   description: Pengajuan, verifikasi, dan pencatatan pembayaran termin tenaga ahli.
->>>>>>> 8ce76bb4c90882b1634d1b5130dc01e9541cdd77
->>>>>>> origin/main
+- name: Persetujuan Payroll
+  description: Perhitungan, pengajuan, dan keputusan periode payroll.
+- name: Slip Gaji
+  description: Penerbitan, pembacaan, koreksi versi, dan unduh PDF slip.
 security:
 - BearerAuth: []
 paths:
@@ -227,7 +201,6 @@ paths:
                     - field: periodeId
                       message: UUID periode tidak dikenal.
                   x-file: examples/error.json
-<<<<<<< HEAD
   /api/payroll/v1/referensi-sdm:
     get:
       tags:
@@ -248,7 +221,36 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/SdmReferenceResponse'
-=======
+        '401':
+          description: Token tidak tersedia atau tidak valid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Peran tidak memiliki izin membaca referensi SDM.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Mode integrasi F-1 atau F-2 tidak valid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '502':
+          description: Respons upstream F-1/F-2 tidak valid atau permintaan ditolak.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: Layanan autentikasi F-1 atau referensi SDM F-2 tidak tersedia.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
   /api/payroll/v1/termin:
     get:
       tags:
@@ -289,7 +291,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ExpertTerminList'
->>>>>>> 8ce76bb4c90882b1634d1b5130dc01e9541cdd77
         '401':
           description: Token tidak tersedia atau tidak valid.
           content:
@@ -297,19 +298,11 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
         '403':
-<<<<<<< HEAD
-          description: Peran tidak memiliki izin membaca referensi SDM.
-=======
           description: Peran tidak memiliki izin membaca termin.
->>>>>>> 8ce76bb4c90882b1634d1b5130dc01e9541cdd77
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-<<<<<<< HEAD
-        '500':
-          description: Mode integrasi F-1 atau F-2 tidak valid.
-=======
     post:
       tags:
       - Termin Tenaga Ahli
@@ -336,26 +329,16 @@ paths:
                 $ref: '#/components/schemas/ExpertTermin'
         '401':
           description: Token tidak tersedia atau tidak valid.
->>>>>>> 8ce76bb4c90882b1634d1b5130dc01e9541cdd77
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-<<<<<<< HEAD
-        '502':
-          description: Respons upstream F-1/F-2 tidak valid atau permintaan ditolak.
-=======
         '403':
           description: Peran tidak memiliki izin membuat termin.
->>>>>>> 8ce76bb4c90882b1634d1b5130dc01e9541cdd77
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-<<<<<<< HEAD
-        '503':
-          description: Layanan autentikasi F-1 atau referensi SDM F-2 tidak tersedia.
-=======
         '422':
           description: Data termin tidak valid.
           content:
@@ -593,7 +576,6 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
         '422':
           description: tanggalBayar tidak valid.
->>>>>>> 8ce76bb4c90882b1634d1b5130dc01e9541cdd77
           content:
             application/json:
               schema:
@@ -1357,20 +1339,527 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+  /api/payroll/v1/periode/{id}/hitung:
+    post:
+      tags:
+      - Persetujuan Payroll
+      summary: Menghitung payroll untuk satu periode
+      operationId: calculatePayrollPeriod
+      description: Dapat dijalankan pada status Draf atau Dihitung. Gagal jika periode belum memiliki komponen payroll.
+      x-allowed-roles:
+      - petugas_payroll
+      - admin_payroll
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Perhitungan berhasil dan status periode menjadi Dihitung.
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PayrollCalculationResponse'
+        '400':
+          description: ID periode bukan UUID yang valid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Token tidak tersedia atau tidak valid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Peran tidak memiliki izin menghitung payroll.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Periode payroll tidak ditemukan.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Status periode tidak sesuai atau komponen payroll belum tersedia.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Audit gagal ditulis sehingga perubahan dibatalkan.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/payroll/v1/periode/{id}/ajukan:
+    post:
+      tags:
+      - Persetujuan Payroll
+      summary: Mengajukan payroll untuk persetujuan
+      operationId: submitPayrollPeriod
+      description: Hanya periode berstatus Dihitung yang dapat diajukan.
+      x-allowed-roles:
+      - petugas_payroll
+      - admin_payroll
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Periode berhasil diajukan dan berstatus Menunggu Persetujuan.
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PayrollPeriodStatusResponse'
+        '400':
+          description: ID periode bukan UUID yang valid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Token tidak tersedia atau tidak valid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Peran tidak memiliki izin mengajukan payroll.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Periode payroll tidak ditemukan.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Hanya periode Dihitung yang dapat diajukan.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Audit gagal ditulis sehingga perubahan dibatalkan.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/payroll/v1/periode/{id}/keputusan:
+    get:
+      tags:
+      - Persetujuan Payroll
+      summary: Membaca riwayat keputusan payroll
+      operationId: getPayrollDecisionHistory
+      x-allowed-roles:
+      - petugas_payroll
+      - admin_payroll
+      - approver_payroll
+      - manajemen
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Riwayat keputusan payroll.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PayrollDecisionListResponse'
+        '400':
+          description: ID periode bukan UUID yang valid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Token tidak tersedia atau tidak valid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Peran tidak memiliki izin membaca riwayat keputusan.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Periode payroll tidak ditemukan.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    post:
+      tags:
+      - Persetujuan Payroll
+      summary: Menyetujui atau menolak payroll
+      operationId: decidePayrollPeriod
+      description: Setuju mengubah status menjadi Disetujui. Tolak mengubah status kembali menjadi Dihitung dan mewajibkan catatan. Keputusan dan audit ditulis dalam satu transaksi.
+      x-allowed-roles:
+      - approver_payroll
+      - admin_payroll
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PayrollDecisionInput'
+      responses:
+        '200':
+          description: Keputusan berhasil dicatat.
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PayrollDecision'
+        '400':
+          description: ID periode bukan UUID yang valid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Token tidak tersedia atau tidak valid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Hanya approver_payroll atau admin_payroll yang dapat memutuskan.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Periode payroll tidak ditemukan.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Keputusan hanya dapat dicatat saat menunggu persetujuan.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Keputusan atau catatan tidak valid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Audit gagal ditulis sehingga perubahan dibatalkan.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/payroll/v1/periode/{id}/slip/terbit:
+    post:
+      tags:
+      - Slip Gaji
+      summary: Menerbitkan slip untuk periode yang disetujui
+      operationId: issuePayrollSlips
+      description: Membuat satu snapshot slip untuk setiap komponen payroll. Slip tidak dapat diterbitkan ulang melalui endpoint ini.
+      x-allowed-roles:
+      - petugas_payroll
+      - admin_payroll
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '201':
+          description: Slip payroll berhasil diterbitkan.
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PayrollSlipListResponse'
+        '400':
+          description: ID periode bukan UUID yang valid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Token tidak tersedia atau tidak valid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Peran tidak memiliki izin menerbitkan slip.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Periode payroll tidak ditemukan.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Periode belum Disetujui, komponen belum tersedia, atau slip sudah diterbitkan.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Audit gagal ditulis sehingga perubahan dibatalkan.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/payroll/v1/slip:
+    get:
+      tags:
+      - Slip Gaji
+      summary: Membaca daftar slip payroll
+      operationId: getPayrollSlips
+      description: Karyawan hanya menerima slip dengan employeeId yang dipetakan dari identitas terautentikasi. Peran payroll, approver, manajemen, dan keuangan dapat membaca daftar.
+      x-allowed-roles:
+      - karyawan
+      - petugas_payroll
+      - admin_payroll
+      - approver_payroll
+      - manajemen
+      - petugas_keuangan
+      responses:
+        '200':
+          description: Daftar slip payroll dengan snapshot versi aktif.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PayrollSlipListResponse'
+        '401':
+          description: Token tidak tersedia atau tidak valid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Peran tidak memiliki izin atau identitas karyawan tidak lengkap.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/payroll/v1/slip/{slipId}:
+    get:
+      tags:
+      - Slip Gaji
+      summary: Membaca detail slip payroll
+      operationId: getPayrollSlip
+      description: Karyawan hanya dapat membaca slip miliknya sendiri.
+      x-allowed-roles:
+      - karyawan
+      - petugas_payroll
+      - admin_payroll
+      - approver_payroll
+      - manajemen
+      - petugas_keuangan
+      parameters:
+      - name: slipId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Detail slip dan snapshot versi aktif.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PayrollSlip'
+        '401':
+          description: Token tidak tersedia atau tidak valid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Karyawan tidak memiliki akses ke slip karyawan lain.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Slip payroll tidak ditemukan.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/payroll/v1/slip/{slipId}/pdf:
+    get:
+      tags:
+      - Slip Gaji
+      summary: Mengunduh PDF slip payroll
+      operationId: getPayrollSlipPdf
+      description: Karyawan hanya dapat mengunduh PDF slip miliknya sendiri.
+      x-allowed-roles:
+      - karyawan
+      - petugas_payroll
+      - admin_payroll
+      - approver_payroll
+      - manajemen
+      - petugas_keuangan
+      parameters:
+      - name: slipId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Dokumen PDF slip payroll.
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+        '401':
+          description: Token tidak tersedia atau tidak valid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Karyawan tidak memiliki akses ke PDF slip karyawan lain.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Slip payroll tidak ditemukan.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/payroll/v1/slip/{slipId}/koreksi:
+    post:
+      tags:
+      - Slip Gaji
+      summary: Membuat versi koreksi slip
+      operationId: correctPayrollSlip
+      description: Wajib mengirim alasanKoreksi. Versi baru menghitung ulang snapshot dari komponen tersimpan dan menandai versi sebelumnya Digantikan.
+      x-allowed-roles:
+      - petugas_payroll
+      - admin_payroll
+      parameters:
+      - name: slipId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PayrollSlipCorrectionInput'
+      responses:
+        '200':
+          description: Versi koreksi slip berhasil dibuat.
+          headers:
+            X-Request-Id:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PayrollSlip'
+        '401':
+          description: Token tidak tersedia atau tidak valid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Peran tidak memiliki izin mengoreksi slip.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Slip payroll tidak ditemukan.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Periode tidak lagi Disetujui atau komponen payroll tidak ditemukan.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: alasanKoreksi wajib diisi.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Audit gagal ditulis sehingga koreksi dibatalkan.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
 components:
   securitySchemes:
     BearerAuth:
       type: http
       scheme: bearer
       description: Usulan autentikasi mengikuti F-1. Belum menetapkan JWT atau alur
-<<<<<<< HEAD
-        OAuth. Mode F-1 mock/hybrid/live memakai kredensial bearer. Token mock
-        tersedia hanya untuk demo dan bukan kredensial mitra.
-=======
-        OAuth. Mock menerima mock-manajemen, mock-keuangan, mock-e2, mock-payroll,
-        mock-admin-payroll, mock-pm, dan mock-tenaga-ahli. Token demo
-        bukan kredensial mitra.
->>>>>>> 8ce76bb4c90882b1634d1b5130dc01e9541cdd77
+        OAuth. Mode F-1 mock/hybrid/live memakai Bearer token. Token mock
+        mock-manajemen, mock-keuangan, mock-e2, mock-payroll, mock-admin-payroll,
+        mock-approver, mock-pm, mock-karyawan, dan mock-tenaga-ahli hanya untuk demo.
   schemas:
     RekapBiaya:
       type: object
@@ -1650,6 +2139,322 @@ components:
         total:
           type: integer
           minimum: 0
+    PayrollPeriodStatusResponse:
+      type: object
+      additionalProperties: false
+      required:
+      - periodeId
+      - status
+      properties:
+        periodeId:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum:
+          - Dihitung
+          - Menunggu Persetujuan
+    PayrollCalculation:
+      type: object
+      additionalProperties: false
+      required:
+      - employeeId
+      - versiKomponen
+      - gajiPokok
+      - bonus
+      - bpjsKaryawan
+      - bpjsPerusahaan
+      - komponenPendapatan
+      - komponenPotongan
+      - totalPendapatan
+      - totalPotongan
+      - totalGajiBersih
+      properties:
+        employeeId:
+          type: string
+        versiKomponen:
+          type: integer
+          minimum: 1
+        gajiPokok:
+          type: number
+          multipleOf: 0.01
+        bonus:
+          type: number
+          multipleOf: 0.01
+        bpjsKaryawan:
+          type: number
+          multipleOf: 0.01
+        bpjsPerusahaan:
+          type: number
+          multipleOf: 0.01
+        komponenPendapatan:
+          type: number
+          multipleOf: 0.01
+        komponenPotongan:
+          type: number
+          multipleOf: 0.01
+        totalPendapatan:
+          type: number
+          multipleOf: 0.01
+        totalPotongan:
+          type: number
+          multipleOf: 0.01
+        totalGajiBersih:
+          type: number
+          multipleOf: 0.01
+    PayrollCalculationResponse:
+      type: object
+      additionalProperties: false
+      required:
+      - periodeId
+      - status
+      - data
+      - total
+      properties:
+        periodeId:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum:
+          - Dihitung
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/PayrollCalculation'
+        total:
+          type: integer
+          minimum: 1
+    PayrollDecisionInput:
+      type: object
+      additionalProperties: false
+      required:
+      - keputusan
+      properties:
+        keputusan:
+          type: string
+          enum:
+          - Setuju
+          - Tolak
+        catatan:
+          type: string
+          nullable: true
+          maxLength: 2000
+          description: Wajib diisi jika keputusan Tolak.
+    PayrollDecisionActor:
+      type: object
+      additionalProperties: false
+      required:
+      - id
+      - nama
+      - peran
+      properties:
+        id:
+          type: string
+        nama:
+          type: string
+        peran:
+          type: string
+    PayrollDecision:
+      type: object
+      additionalProperties: false
+      required:
+      - decisionId
+      - periodeId
+      - keputusan
+      - catatan
+      - diputuskanOleh
+      - requestId
+      - diputuskanPada
+      properties:
+        decisionId:
+          type: string
+          format: uuid
+        periodeId:
+          type: string
+          format: uuid
+        keputusan:
+          type: string
+          enum:
+          - Setuju
+          - Tolak
+        catatan:
+          type: string
+          nullable: true
+        diputuskanOleh:
+          $ref: '#/components/schemas/PayrollDecisionActor'
+        requestId:
+          type: string
+        diputuskanPada:
+          type: string
+          format: date-time
+    PayrollDecisionListResponse:
+      type: object
+      additionalProperties: false
+      required:
+      - data
+      - total
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/PayrollDecision'
+        total:
+          type: integer
+          minimum: 0
+    PayrollSlipComponent:
+      type: object
+      additionalProperties: false
+      required:
+      - nama
+      - jenis
+      - nominal
+      - aktif
+      properties:
+        nama:
+          type: string
+        jenis:
+          type: string
+          enum:
+          - pendapatan
+          - potongan
+        nominal:
+          type: number
+          minimum: 0
+          multipleOf: 0.01
+        aktif:
+          type: boolean
+    PayrollSlipSnapshot:
+      type: object
+      additionalProperties: false
+      required:
+      - periodeId
+      - namaPeriode
+      - tanggalMulai
+      - tanggalAkhir
+      - employeeId
+      - versiKomponen
+      - gajiPokok
+      - bonus
+      - bpjsKaryawan
+      - bpjsPerusahaan
+      - komponenPendapatan
+      - komponenPotongan
+      - totalPendapatan
+      - totalPotongan
+      - totalGajiBersih
+      - komponen
+      - diterbitkanPada
+      properties:
+        periodeId:
+          type: string
+          format: uuid
+        namaPeriode:
+          type: string
+        tanggalMulai:
+          type: string
+          format: date
+          nullable: true
+        tanggalAkhir:
+          type: string
+          format: date
+          nullable: true
+        employeeId:
+          type: string
+        versiKomponen:
+          type: integer
+          minimum: 1
+        gajiPokok:
+          type: number
+          multipleOf: 0.01
+        bonus:
+          type: number
+          multipleOf: 0.01
+        bpjsKaryawan:
+          type: number
+          multipleOf: 0.01
+        bpjsPerusahaan:
+          type: number
+          multipleOf: 0.01
+        komponenPendapatan:
+          type: number
+          multipleOf: 0.01
+        komponenPotongan:
+          type: number
+          multipleOf: 0.01
+        totalPendapatan:
+          type: number
+          multipleOf: 0.01
+        totalPotongan:
+          type: number
+          multipleOf: 0.01
+        totalGajiBersih:
+          type: number
+          multipleOf: 0.01
+        komponen:
+          type: array
+          items:
+            $ref: '#/components/schemas/PayrollSlipComponent'
+        diterbitkanPada:
+          type: string
+          format: date-time
+    PayrollSlip:
+      type: object
+      additionalProperties: false
+      required:
+      - slipId
+      - periodeId
+      - employeeId
+      - versi
+      - status
+      - snapshot
+      - alasanKoreksi
+      properties:
+        slipId:
+          type: string
+          format: uuid
+        periodeId:
+          type: string
+          format: uuid
+        employeeId:
+          type: string
+        versi:
+          type: integer
+          minimum: 1
+        status:
+          type: string
+          enum:
+          - Aktif
+          - Digantikan
+        snapshot:
+          $ref: '#/components/schemas/PayrollSlipSnapshot'
+        alasanKoreksi:
+          type: string
+          nullable: true
+    PayrollSlipListResponse:
+      type: object
+      additionalProperties: false
+      required:
+      - data
+      - total
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/PayrollSlip'
+        total:
+          type: integer
+          minimum: 0
+    PayrollSlipCorrectionInput:
+      type: object
+      additionalProperties: false
+      required:
+      - alasanKoreksi
+      properties:
+        alasanKoreksi:
+          type: string
+          minLength: 1
+          maxLength: 2000
     ErrorResponse:
       type: object
       additionalProperties: false
@@ -1665,12 +2470,13 @@ components:
           - UNAUTHORIZED
           - FORBIDDEN
           - PERIODE_NOT_FOUND
-<<<<<<< HEAD
           - BPJS_RULE_NOT_FOUND
-=======
           - TERMIN_NOT_FOUND
           - TERMIN_CONFLICT
->>>>>>> origin/main
+          - PAYROLL_COMPONENTS_REQUIRED
+          - PAYROLL_STATUS_CONFLICT
+          - SLIP_ALREADY_ISSUED
+          - SLIP_NOT_FOUND
           - METHOD_NOT_ALLOWED
           - ROUTE_NOT_FOUND
           - VALIDATION_ERROR
@@ -2423,10 +3229,7 @@ components:
           - manajemen
           - petugas_keuangan
           - layanan_e2
-<<<<<<< HEAD
           - approver_payroll
-=======
->>>>>>> 8ce76bb4c90882b1634d1b5130dc01e9541cdd77
           - pm
           - karyawan
           - tenaga_ahli

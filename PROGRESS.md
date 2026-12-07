@@ -1,10 +1,6 @@
 # Progres ERP F5
 
-<<<<<<< HEAD
-Pembaruan awal: 19 Oktober 2026, berdasarkan bukti dan laporan di percakapan sampai pukul 19.35 WIB. Pembaruan terakhir: 7 Desember 2026 berdasarkan implementasi integrasi F-1/F-2 pada branch `feat/integrasi-f1-f2`. Ini catatan serah terima, bukan pemeriksaan langsung seluruh isi repo atau komputer anggota.
-=======
-Pembaruan awal: 19 Oktober 2026, berdasarkan bukti dan laporan di percakapan sampai pukul 19.35 WIB. Pembaruan terakhir: 7 Desember 2026 berdasarkan implementasi dan pemeriksaan branch backend termin. Catatan ini bukan pemeriksaan langsung seluruh isi repo atau komputer anggota.
->>>>>>> 8ce76bb4c90882b1634d1b5130dc01e9541cdd77
+Pembaruan awal: 19 Oktober 2026, berdasarkan bukti dan laporan di percakapan sampai pukul 19.35 WIB. Pembaruan terakhir: 7 Desember 2026. Catatan ini merangkum laporan per branch dan pemeriksaan yang dicatat, bukan pemeriksaan langsung seluruh komputer anggota.
 
 Konteks dan pembagian tetap ada di [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md). Aturan pengerjaan ada di [AGENTS.md](AGENTS.md).
 
@@ -20,15 +16,7 @@ Jangan mengubah status menjadi selesai tanpa mencatat hasil dan bukti. Bedakan s
 
 ## Ringkasan saat ini
 
-<<<<<<< HEAD
-Kontrak isi rekap API-K05-01 v0.2, mock Python, dan halaman frontend rekap tetap tersedia. Paket OpenAPI v0.4 mendokumentasikan endpoint lokal periode, komponen gaji, audit, serta aturan dan riwayat BPJS yang tersedia pada branch `feat/bpjs-backend`. Backend Laravel memiliki validasi gaji pokok positif, aturan rentang tanggal, izin role, audit transaksional, dan pengelolaan tarif BPJS admin-only. Autentikasi F-1 masih simulasi.
-=======
-<<<<<<< HEAD
-Kontrak isi rekap API-K05-01 v0.2, mock Python, dan halaman frontend rekap tetap tersedia. Paket OpenAPI v0.4 mendokumentasikan endpoint lokal payroll dan referensi SDM. F-1 mendukung mode mock/hybrid/live dengan pemetaan role, sedangkan referensi SDM F-2 mendukung seed mock dan mode live tanpa fallback saat gagal. Suite Laravel pada branch ini lulus 97 tes dan melewati 1 tes. Integrasi langsung upstream belum diverifikasi.
-=======
-Kontrak isi rekap API-K05-01 v0.2, mock Python, dan halaman frontend rekap tetap tersedia. Paket OpenAPI v0.4 mendokumentasikan endpoint lokal periode, komponen gaji, termin tenaga ahli, dan audit. Backend Laravel memiliki CRUD/lifecycle termin, audit verifikasi dan pembayaran, serta agregasi SQLite pada rekap biaya. Seluruh suite Laravel pada branch fitur termin lulus, 92 tes lulus dan 1 dilewati. Autentikasi F-1 masih simulasi.
->>>>>>> 8ce76bb4c90882b1634d1b5130dc01e9541cdd77
->>>>>>> origin/main
+Kontrak isi rekap API-K05-01 v0.2, mock Python, dan halaman frontend rekap tetap tersedia. Branch lokal `feat/persetujuan-dan-slip-backend` menambahkan lifecycle persetujuan payroll dan slip dengan snapshot koreksi serta PDF. Suite Laravel pada branch ini lulus 121 tes, 1 dilewati, 654 assertions; kontrak OpenAPI v0.5 tervalidasi. Catatan hasil branch lain di bawah tetap khusus pada branch masing-masing. Integrasi langsung upstream F-1/F-2 belum diverifikasi.
 
 Coding ditangani Muhamad Rizky untuk frontend dan Arinal Haq untuk backend. Dhaffa menangani kontrak/koordinasi, Danny pengujian/laporan, dan Zaki bukti/README.
 
@@ -62,15 +50,10 @@ Coding ditangani Muhamad Rizky untuk frontend dan Arinal Haq untuk backend. Dhaf
 | P-24 | Halaman Termin Tenaga Ahli (FTR-K05-08 / UI-K05-08) | Muhamad Rizky (Frontend) | Terverifikasi 11 November 2026. Rute /termin-tenaga-ahli, sidebar, daftar termin, kartu ringkasan, filter, pencarian, modal detail dan form, serta adapter demo localStorage terpisah. Pesan tidak lagi mengklaim otomatis masuk Rekap Biaya. Dilaporkan 65 tes PHPUnit lulus dan build Vite sukses pada branch frontend. |
 | P-25 | Backend komponen gaji dan pratinjau payroll | Arinal Haq (Backend) | Dilaporkan terverifikasi 10 November 2026. Migration/model komponen per periode dan karyawan, GET/PUT komponen dengan upsert transaksional, POST pratinjau dengan komponen aktif dan F4LeaveService, validasi serta otorisasi payroll/admin. Tes khusus: 8 lulus, 39 assertions. Suite fitur: 69 tes, 68 lulus, 1 dilewati, 247 assertions. F-4 pada pratinjau diuji dengan HTTP Fake. OpenAPI belum diselaraskan dan frontend belum dihubungkan. |
 | P-26 | Validasi aturan bisnis dan jejak audit Minggu 9 | Arinal Haq (Backend) | Terverifikasi 1 Desember 2026 pada branch `feat/audit-validasi-minggu9` berbasis `main` setelah PR #13. Gaji pokok wajib > 0 dan maksimal dua desimal, audit tanggal periode/nominal komponen satu transaksi, akses baca audit admin-only, append-only pada lapisan API/Eloquent, korelasi request, pagination, identitas akun mock terpetakan. Seluruh suite Laravel: 84 lulus, 1 dilewati, 389 assertions. OpenAPI v0.3 YAML/JSON identik dan tervalidasi. |
-<<<<<<< HEAD
 | P-27 | Konfigurasi dan riwayat tarif BPJS (FTR-K05-03) | Arinal Haq (Backend) | Terverifikasi 7 Desember 2026 pada branch lokal `feat/bpjs-backend` dari `main`. Migration/model aturan dan riwayat append-only, seeder BPJS Kesehatan 1%/4% dan JHT 2%/3,7%, endpoint baca serta update admin-only dengan audit dan riwayat dalam satu transaksi. Tes khusus: 9 lulus, 38 assertions. Suite Laravel: 96 lulus, 1 dilewati, 456 assertions. OpenAPI v0.4 YAML/JSON identik dan validator lulus; Pint lulus. |
-=======
-<<<<<<< HEAD
-| P-29 | Integrasi autentikasi F-1 dan referensi SDM F-2 | Arinal Haq (Backend) | Terverifikasi 7 Desember 2026 pada branch `feat/integrasi-f1-f2` dari `main`. Konfigurasi mode, verifikasi token F-1 dan pemetaan role, API referensi SDM F-2 mock/live, validasi payload serta error upstream. Suite Laravel: 97 lulus, 1 dilewati, 485 assertions. Tes upstream memakai `Http::fake()`, bukan koneksi langsung. OpenAPI v0.4 YAML/JSON sinkron. |
-=======
 | P-28 | Backend termin tenaga ahli dan agregasi rekap | Arinal Haq (Backend) | Terverifikasi 7 Desember 2026 pada branch lokal `feat/termin-dan-rekap-backend` dari `main`. Migration/model/seeder, endpoint CRUD/verifikasi/pembayaran, filter dan pembatasan data tenaga ahli, audit verifikasi/pembayaran, serta agregat payroll/termin nyata SQLite. Seluruh suite: 92 lulus, 1 dilewati, 460 assertions. OpenAPI v0.4 YAML/JSON identik dan tervalidasi. Tidak mengubah Blade atau JS di `web/resources/`. |
->>>>>>> 8ce76bb4c90882b1634d1b5130dc01e9541cdd77
->>>>>>> origin/main
+| P-29 | Integrasi autentikasi F-1 dan referensi SDM F-2 | Arinal Haq (Backend) | Terverifikasi 7 Desember 2026 pada branch `feat/integrasi-f1-f2` dari `main`. Konfigurasi mode, verifikasi token F-1 dan pemetaan role, API referensi SDM F-2 mock/live, validasi payload serta error upstream. Suite Laravel: 97 lulus, 1 dilewati, 485 assertions. Tes upstream memakai `Http::fake()`, bukan koneksi langsung. OpenAPI v0.4 YAML/JSON sinkron. |
+| P-30 | Persetujuan payroll dan slip gaji | Arinal Haq (Backend) | Terverifikasi 7 Desember 2026 pada branch lokal `feat/persetujuan-dan-slip-backend` dari `main`. Lifecycle hitung/ajukan/keputusan dan audit transaksional, penerbitan serta koreksi slip dengan snapshot dihitung ulang, pembatasan slip karyawan, dan generator PDF murni PHP. Tes fitur terpilih: 10 lulus, 89 assertions. Suite Laravel: 121 lulus, 1 dilewati, 654 assertions. `python validate_contract.py`, Pint pada PHP yang diubah, dan `git diff --check` lulus. Migrasi diuji pada SQLite terisolasi oleh test suite, belum dijalankan pada database tim. Tidak mengubah Blade atau JS di `web/resources/`. |
 
 ## Bukti yang sudah diketahui
 
@@ -89,7 +72,7 @@ Bukti berikut berasal dari percakapan. Jangan menganggap seluruhnya sudah tersim
 
 ## Langkah berikutnya berurutan
 
-1. Tinjau OpenAPI v0.4 dengan tim dan konsumen terkait. Kontrak rekap E-2 tetap belum direview.
+1. Tinjau OpenAPI v0.5 dengan tim dan konsumen terkait setelah kontrak dan validator diperbarui. Kontrak rekap E-2 tetap belum direview.
 2. Ganti pemetaan akun mock dengan identitas dan peran dari F-1 setelah kontrak autentikasi tersedia. Jangan memakai ID mock sebagai akun produksi.
 3. Koordinasikan pemetaan employeeId dengan F-2 sebelum integrasi sumber data payroll.
 4. Terapkan migrasi audit pada database aplikasi yang digunakan bersama, lalu uji endpoint dari aplikasi yang dijalankan ulang pada lingkungan tersebut.
@@ -671,7 +654,6 @@ Temuan dan pekerjaan tersisa:
 
 ```text
 Tanggal: 7 Desember 2026
-<<<<<<< HEAD
 Anggota dan branch: Arinal Haq (Backend), feat/integrasi-f1-f2
 Dasar kerja: branch lokal dibuat dari main, tanpa commit/push.
 Perubahan:
@@ -692,7 +674,9 @@ Pemeriksaan aktual:
 Batas:
 - Pemanggilan F-1 dan F-2 diuji dengan `Http::fake()`. Konektivitas, kredensial, dan respons server upstream langsung belum diuji.
 - F-2 mode live mengembalikan error saat upstream gagal; seed hanya dipakai jika mode mock dipilih.
-=======
+```
+
+```text
 Anggota dan branch: Arinal Haq (Backend), feat/termin-dan-rekap-backend
 Dasar kerja: branch lokal dibuat dari main; tidak ada commit atau push.
 Pekerjaan:
@@ -713,5 +697,4 @@ Batas:
 - Identitas dan token tetap mock, bukan integrasi autentikasi F-1.
 - Pemilihan periode pembayaran termin masih implementasi sementara hingga Q-12 disepakati.
 - Tes memakai database SQLite yang dikelola test suite; migrasi database lokal/tim belum dijalankan pada pekerjaan ini.
->>>>>>> 8ce76bb4c90882b1634d1b5130dc01e9541cdd77
 ```

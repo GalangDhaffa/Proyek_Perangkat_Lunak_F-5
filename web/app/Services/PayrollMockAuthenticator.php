@@ -14,14 +14,11 @@ final class PayrollMockAuthenticator
         'mock-manajemen' => ['test-management-001', 'Akun Uji Manajemen', 'manajemen'],
         'mock-keuangan' => ['test-finance-001', 'Akun Uji Keuangan', 'petugas_keuangan'],
         'mock-e2' => ['test-e2-service-001', 'Akun Uji Layanan E-2', 'layanan_e2'],
-<<<<<<< HEAD
         'mock-approver' => ['test-payroll-approver-001', 'Akun Uji Approver Payroll', 'approver_payroll'],
-=======
->>>>>>> 8ce76bb4c90882b1634d1b5130dc01e9541cdd77
         'mock-pm' => ['test-pm-001', 'Akun Uji Project Manager', 'pm'],
         'mock-project-manager' => ['test-pm-001', 'Akun Uji Project Manager', 'pm'],
-        'mock-karyawan' => ['test-employee-001', 'Akun Uji Karyawan', 'karyawan'],
-        'mock-karyawan-2' => ['test-employee-002', 'Akun Uji Karyawan 2', 'karyawan'],
+        'mock-karyawan' => ['test-employee-001', 'Akun Uji Karyawan', 'karyawan', 'EMP-001'],
+        'mock-karyawan-2' => ['test-employee-002', 'Akun Uji Karyawan 2', 'karyawan', 'EMP-002'],
         'mock-tenaga-ahli' => ['test-expert-001', 'Akun Uji Tenaga Ahli', 'tenaga_ahli'],
     ];
 
