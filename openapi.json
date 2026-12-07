@@ -4,10 +4,14 @@
     "title": "API Rekap Biaya Payroll F-5",
     "version": "v0.4",
 <<<<<<< HEAD
+    "description": "Draf revisi implementasi backend lokal, tanggal 2026-12-07. Memuat kontrak rekap v0.2 serta endpoint periode, komponen gaji, audit, dan konfigurasi BPJS yang tersedia pada demo Laravel. Review E-2, Q-12, Q-17, autentikasi F-1, dan integrasi F-2/F-3 masih terbuka. Identitas akun payroll pada demo adalah simulasi yang dipetakan server, bukan autentikasi produksi."
+=======
+<<<<<<< HEAD
     "description": "Draf implementasi backend lokal, tanggal 2026-12-07. Memuat kontrak rekap v0.2, endpoint payroll lokal, autentikasi F-1 v1.0, serta referensi SDM F-2 v1.1. Integrasi upstream diuji dengan HTTP fake, bukan layanan produksi. Review E-2, Q-12, Q-17, dan integrasi F-3 masih terbuka. Token mock bukan autentikasi produksi."
 =======
     "description": "Draf implementasi backend lokal, tanggal 2026-12-07. Memuat kontrak rekap v0.2 serta endpoint periode, komponen gaji, termin tenaga ahli, dan audit pada demo Laravel. Pembayaran termin untuk rekap memakai tanggalBayar di rentang periode sebagai pilihan implementasi sementara. Review E-2, Q-12, Q-17, autentikasi F-1, dan integrasi F-2/F-3 masih terbuka. Identitas akun demo adalah simulasi yang dipetakan server, bukan autentikasi produksi."
 >>>>>>> 8ce76bb4c90882b1634d1b5130dc01e9541cdd77
+>>>>>>> origin/main
   },
   "servers": [
     {
@@ -17,10 +21,14 @@
     {
       "url": "http://127.0.0.1:8001",
 <<<<<<< HEAD
+      "description": "Aplikasi Laravel demo, termasuk periode, komponen, audit, dan BPJS"
+=======
+<<<<<<< HEAD
       "description": "Aplikasi Laravel demo, termasuk payroll, autentikasi, dan referensi SDM"
 =======
       "description": "Aplikasi Laravel demo, termasuk periode, komponen, termin, dan audit"
 >>>>>>> 8ce76bb4c90882b1634d1b5130dc01e9541cdd77
+>>>>>>> origin/main
     }
   ],
   "tags": [
@@ -42,12 +50,17 @@
     },
     {
 <<<<<<< HEAD
+      "name": "Aturan BPJS",
+      "description": "Pembacaan aturan tarif BPJS dan pengelolaan admin-only beserta riwayat audit."
+=======
+<<<<<<< HEAD
       "name": "Referensi SDM",
       "description": "Referensi karyawan dari layanan F-2 atau seed mock lokal."
 =======
       "name": "Termin Tenaga Ahli",
       "description": "Pengajuan, verifikasi, dan pencatatan pembayaran termin tenaga ahli."
 >>>>>>> 8ce76bb4c90882b1634d1b5130dc01e9541cdd77
+>>>>>>> origin/main
     }
   ],
   "security": [
@@ -1761,6 +1774,201 @@
           }
         }
       }
+    },
+    "/api/payroll/v1/bpjs": {
+      "get": {
+        "tags": [
+          "Aturan BPJS"
+        ],
+        "summary": "Membaca daftar aturan tarif BPJS",
+        "operationId": "getBpjsRules",
+        "description": "Dapat dibaca oleh peran payroll, manajemen, petugas keuangan, dan layanan E-2.",
+        "x-allowed-roles": [
+          "petugas_payroll",
+          "admin_payroll",
+          "manajemen",
+          "petugas_keuangan",
+          "layanan_e2"
+        ],
+        "responses": {
+          "200": {
+            "description": "Daftar aturan BPJS.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BpjsRuleListResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token tidak tersedia atau tidak valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Peran tidak memiliki izin membaca aturan BPJS.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/payroll/v1/bpjs/{ruleId}": {
+      "put": {
+        "tags": [
+          "Aturan BPJS"
+        ],
+        "summary": "Memperbarui tarif aturan BPJS",
+        "operationId": "updateBpjsRule",
+        "description": "Hanya admin_payroll. Perubahan aturan, riwayat, dan audit disimpan dalam satu transaksi.",
+        "x-allowed-roles": [
+          "admin_payroll"
+        ],
+        "parameters": [
+          {
+            "name": "ruleId",
+            "in": "path",
+            "required": true,
+            "description": "UUID aturan BPJS.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BpjsRuleUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Tarif aturan berhasil diperbarui.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BpjsRule"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token tidak tersedia atau tidak valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Hanya admin payroll yang dapat memperbarui tarif.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Aturan BPJS tidak ditemukan.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Tarif wajib berada pada rentang 0 sampai 100 persen dengan maksimal dua desimal.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Audit gagal ditulis sehingga perubahan tarif dan riwayat dibatalkan.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/payroll/v1/bpjs/riwayat": {
+      "get": {
+        "tags": [
+          "Aturan BPJS"
+        ],
+        "summary": "Membaca riwayat perubahan tarif BPJS",
+        "operationId": "getBpjsRuleHistory",
+        "description": "Riwayat append-only. Dapat dibaca oleh peran payroll, manajemen, petugas keuangan, dan layanan E-2.",
+        "x-allowed-roles": [
+          "petugas_payroll",
+          "admin_payroll",
+          "manajemen",
+          "petugas_keuangan",
+          "layanan_e2"
+        ],
+        "responses": {
+          "200": {
+            "description": "Daftar riwayat perubahan tarif.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BpjsRuleHistoryListResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token tidak tersedia atau tidak valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Peran tidak memiliki izin membaca riwayat tarif BPJS.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1926,6 +2134,178 @@
           }
         }
       },
+      "BpjsRule": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "kodeProgram",
+          "namaProgram",
+          "tarifKaryawan",
+          "tarifPerusahaan"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kodeProgram": {
+            "type": "string",
+            "example": "BPJS_KESEHATAN"
+          },
+          "namaProgram": {
+            "type": "string",
+            "example": "BPJS Kesehatan"
+          },
+          "tarifKaryawan": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100,
+            "multipleOf": 0.01,
+            "description": "Persentase kontribusi karyawan.",
+            "example": 1.0
+          },
+          "tarifPerusahaan": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100,
+            "multipleOf": 0.01,
+            "description": "Persentase kontribusi perusahaan.",
+            "example": 4.0
+          }
+        }
+      },
+      "BpjsRuleListResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "data",
+          "total"
+        ],
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BpjsRule"
+            }
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "BpjsRuleUpdateRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "tarifKaryawan",
+          "tarifPerusahaan"
+        ],
+        "properties": {
+          "tarifKaryawan": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100,
+            "multipleOf": 0.01
+          },
+          "tarifPerusahaan": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100,
+            "multipleOf": 0.01
+          }
+        }
+      },
+      "BpjsRuleHistory": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "ruleId",
+          "kodeProgram",
+          "namaProgram",
+          "tarifKaryawanLama",
+          "tarifPerusahaanLama",
+          "tarifKaryawanBaru",
+          "tarifPerusahaanBaru",
+          "diubahOleh",
+          "requestId",
+          "diubahPada"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "ruleId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kodeProgram": {
+            "type": "string",
+            "nullable": true
+          },
+          "namaProgram": {
+            "type": "string",
+            "nullable": true
+          },
+          "tarifKaryawanLama": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100,
+            "multipleOf": 0.01
+          },
+          "tarifPerusahaanLama": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100,
+            "multipleOf": 0.01
+          },
+          "tarifKaryawanBaru": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100,
+            "multipleOf": 0.01
+          },
+          "tarifPerusahaanBaru": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100,
+            "multipleOf": 0.01
+          },
+          "diubahOleh": {
+            "type": "string"
+          },
+          "requestId": {
+            "type": "string"
+          },
+          "diubahPada": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "BpjsRuleHistoryListResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "data",
+          "total"
+        ],
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BpjsRuleHistory"
+            }
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
       "ErrorResponse": {
         "type": "object",
         "additionalProperties": false,
@@ -1942,8 +2322,12 @@
               "UNAUTHORIZED",
               "FORBIDDEN",
               "PERIODE_NOT_FOUND",
+<<<<<<< HEAD
+              "BPJS_RULE_NOT_FOUND",
+=======
               "TERMIN_NOT_FOUND",
               "TERMIN_CONFLICT",
+>>>>>>> origin/main
               "METHOD_NOT_ALLOWED",
               "ROUTE_NOT_FOUND",
               "VALIDATION_ERROR",
