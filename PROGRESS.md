@@ -1,6 +1,6 @@
 # Progres ERP F5
 
-Pembaruan awal: 19 Oktober 2026, berdasarkan bukti dan laporan di percakapan sampai pukul 19.35 WIB. Ini catatan serah terima, bukan pemeriksaan langsung seluruh isi repo atau komputer anggota. Perbarui setelah pekerjaan nyata selesai.
+Pembaruan awal: 19 Oktober 2026, berdasarkan bukti dan laporan di percakapan sampai pukul 19.35 WIB. Pembaruan terakhir: 7 Desember 2026 berdasarkan implementasi dan pemeriksaan branch backend termin. Catatan ini bukan pemeriksaan langsung seluruh isi repo atau komputer anggota.
 
 Konteks dan pembagian tetap ada di [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md). Aturan pengerjaan ada di [AGENTS.md](AGENTS.md).
 
@@ -16,7 +16,7 @@ Jangan mengubah status menjadi selesai tanpa mencatat hasil dan bukti. Bedakan s
 
 ## Ringkasan saat ini
 
-Kontrak isi rekap API-K05-01 v0.2, mock Python, dan halaman frontend rekap tetap tersedia. Paket OpenAPI v0.3 kini mendokumentasikan endpoint lokal periode, komponen gaji, dan audit. Backend Laravel memiliki validasi gaji pokok positif, aturan rentang tanggal, izin role, dan audit transaksional untuk perubahan tanggal periode serta komponen gaji. Autentikasi F-1 masih simulasi.
+Kontrak isi rekap API-K05-01 v0.2, mock Python, dan halaman frontend rekap tetap tersedia. Paket OpenAPI v0.4 mendokumentasikan endpoint lokal periode, komponen gaji, termin tenaga ahli, dan audit. Backend Laravel memiliki CRUD/lifecycle termin, audit verifikasi dan pembayaran, serta agregasi SQLite pada rekap biaya. Seluruh suite Laravel pada branch fitur termin lulus, 92 tes lulus dan 1 dilewati. Autentikasi F-1 masih simulasi.
 
 Coding ditangani Muhamad Rizky untuk frontend dan Arinal Haq untuk backend. Dhaffa menangani kontrak/koordinasi, Danny pengujian/laporan, dan Zaki bukti/README.
 
@@ -50,6 +50,7 @@ Coding ditangani Muhamad Rizky untuk frontend dan Arinal Haq untuk backend. Dhaf
 | P-24 | Halaman Termin Tenaga Ahli (FTR-K05-08 / UI-K05-08) | Muhamad Rizky (Frontend) | Terverifikasi 11 November 2026. Rute /termin-tenaga-ahli, sidebar, daftar termin, kartu ringkasan, filter, pencarian, modal detail dan form, serta adapter demo localStorage terpisah. Pesan tidak lagi mengklaim otomatis masuk Rekap Biaya. Dilaporkan 65 tes PHPUnit lulus dan build Vite sukses pada branch frontend. |
 | P-25 | Backend komponen gaji dan pratinjau payroll | Arinal Haq (Backend) | Dilaporkan terverifikasi 10 November 2026. Migration/model komponen per periode dan karyawan, GET/PUT komponen dengan upsert transaksional, POST pratinjau dengan komponen aktif dan F4LeaveService, validasi serta otorisasi payroll/admin. Tes khusus: 8 lulus, 39 assertions. Suite fitur: 69 tes, 68 lulus, 1 dilewati, 247 assertions. F-4 pada pratinjau diuji dengan HTTP Fake. OpenAPI belum diselaraskan dan frontend belum dihubungkan. |
 | P-26 | Validasi aturan bisnis dan jejak audit Minggu 9 | Arinal Haq (Backend) | Terverifikasi 1 Desember 2026 pada branch `feat/audit-validasi-minggu9` berbasis `main` setelah PR #13. Gaji pokok wajib > 0 dan maksimal dua desimal, audit tanggal periode/nominal komponen satu transaksi, akses baca audit admin-only, append-only pada lapisan API/Eloquent, korelasi request, pagination, identitas akun mock terpetakan. Seluruh suite Laravel: 84 lulus, 1 dilewati, 389 assertions. OpenAPI v0.3 YAML/JSON identik dan tervalidasi. |
+| P-28 | Backend termin tenaga ahli dan agregasi rekap | Arinal Haq (Backend) | Terverifikasi 7 Desember 2026 pada branch lokal `feat/termin-dan-rekap-backend` dari `main`. Migration/model/seeder, endpoint CRUD/verifikasi/pembayaran, filter dan pembatasan data tenaga ahli, audit verifikasi/pembayaran, serta agregat payroll/termin nyata SQLite. Seluruh suite: 92 lulus, 1 dilewati, 460 assertions. OpenAPI v0.4 YAML/JSON identik dan tervalidasi. Tidak mengubah Blade atau JS di `web/resources/`. |
 
 ## Bukti yang sudah diketahui
 
@@ -646,4 +647,28 @@ Pemeriksaan aktual:
 Temuan dan pekerjaan tersisa:
 - Backend `PayrollComponentController::update` memakai aturan `'komponen' => ['required', 'array']` yang menolak array kosong `komponen: []` (422 "The komponen field is required."); perlu diselaraskan dengan Arinal menjadi `'present'` bila komponen tambahan boleh kosong, sementara penyimpanan komponen dengan minimal satu baris atau penghapusan komponen tidak bermasalah.
 - Tampilan masuk/keluar, identitas pengguna nyata (F-1), dan halaman pembacaan audit dilanjutkan setelah mekanisme dan kontrak backend terkait tersedia.
+```
+
+```text
+Tanggal: 7 Desember 2026
+Anggota dan branch: Arinal Haq (Backend), feat/termin-dan-rekap-backend
+Dasar kerja: branch lokal dibuat dari main; tidak ada commit atau push.
+Pekerjaan:
+- Menambahkan migration/model `ExpertTermin`, seeder `TRM-2026-001` sampai `003`, dan mendaftarkan seeder pada `DatabaseSeeder`.
+- Menambahkan API daftar/filter, buat, ubah, verifikasi, bayar, dan hapus termin. Tenaga ahli dibatasi ke rekamannya sendiri. Pembayaran hanya dapat dilakukan setelah persetujuan PM; data Dibayar terkunci dari perubahan.
+- Audit verifikasi dan pembayaran disimpan bersama perubahan status dalam transaksi.
+- Rekap memakai `PayrollMockAuthenticator`, menghitung komponen aktif dan termin Dibayar dari SQLite. Periode pembayaran termin sementara memakai tanggalBayar di rentang periode, karena Q-12 masih terbuka. Fixture tiga UUID demo tetap menjadi fallback bila tidak ada transaksi database. `totalBiaya` tetap null sesuai Q-17.
+- Memperbarui OpenAPI YAML/JSON menjadi v0.4. Tidak mengubah file Blade atau JS di `web/resources/`.
+
+Pemeriksaan aktual:
+- `cd web; php artisan test` -> 93 tes, 92 lulus, 1 dilewati, 460 assertions.
+- Uji terpilih termin dan rekap -> 22 tes lulus, 101 assertions.
+- `python validate_contract.py` -> lulus, termasuk kesamaan YAML/JSON dan fixture rekap.
+- `vendor/bin/pint --test` pada berkas PHP yang diubah -> lulus.
+- `git diff --check` -> lulus.
+
+Batas:
+- Identitas dan token tetap mock, bukan integrasi autentikasi F-1.
+- Pemilihan periode pembayaran termin masih implementasi sementara hingga Q-12 disepakati.
+- Tes memakai database SQLite yang dikelola test suite; migrasi database lokal/tim belum dijalankan pada pekerjaan ini.
 ```

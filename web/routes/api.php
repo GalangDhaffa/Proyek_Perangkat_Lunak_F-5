@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\ExpertTerminController;
 use App\Http\Controllers\Api\PayrollAuditLogController;
 use App\Http\Controllers\Api\PayrollComponentController;
 use App\Http\Controllers\Api\PayrollPeriodController;
@@ -9,6 +10,14 @@ use Illuminate\Support\Facades\Route;
 Route::prefix('payroll/v1')->group(function () {
     // Rekap Biaya (API-K05-01 / FTR-K05-09)
     Route::get('/rekap-biaya', [RekapBiayaController::class, 'index']);
+
+    // Termin tenaga ahli (FTR-K05-08)
+    Route::get('/termin', [ExpertTerminController::class, 'index']);
+    Route::post('/termin', [ExpertTerminController::class, 'store']);
+    Route::put('/termin/{terminId}', [ExpertTerminController::class, 'update']);
+    Route::post('/termin/{terminId}/verifikasi', [ExpertTerminController::class, 'verify']);
+    Route::post('/termin/{terminId}/bayar', [ExpertTerminController::class, 'pay']);
+    Route::delete('/termin/{terminId}', [ExpertTerminController::class, 'destroy']);
 
     // Periode Payroll (API-K05-02 s.d API-K05-05 / FTR-K05-01)
     Route::get('/periode', [PayrollPeriodController::class, 'index']);
