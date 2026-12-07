@@ -3,63 +3,67 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\ExpertTermin;
+use App\Models\PayrollComponent;
+use App\Models\PayrollPeriod;
+use App\Services\PayrollMockAuthenticator;
 use App\Services\RekapBiayaFixtureService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Schema;
 
 class RekapBiayaController extends Controller
 {
     public function __construct(
         private readonly RekapBiayaFixtureService $fixtureService,
+        private readonly PayrollMockAuthenticator $authenticator,
     ) {}
 
     public function index(Request $request): JsonResponse
     {
-        $token = $request->bearerToken();
-
-        if ($token === null || $token === '') {
-            return $this->unauthorized();
+        $actor = $this->authenticator->authenticate($request);
+        if ($actor instanceof JsonResponse) {
+            return $actor;
         }
 
-        $role = $this->resolveRole($token);
-
-        if ($role === null) {
-            return $this->unauthorized();
-        }
-
-        if (! in_array($role, ['manajemen', 'petugas_keuangan', 'layanan_e2'], true)) {
+        if (! in_array($actor->role, ['manajemen', 'petugas_keuangan', 'layanan_e2'], true)) {
             return $this->forbidden();
         }
 
         $periodeId = $this->extractPeriodoId($request);
-
-        if ($periodeId === null) {
-            return $this->invalidPeriodoId();
-        }
-
-        if (! $this->fixtureService->isValidUuid($periodeId)) {
+        if ($periodeId === null || ! $this->fixtureService->isValidUuid($periodeId)) {
             return $this->invalidPeriodoId();
         }
 
         $dbPeriod = null;
-        if (\Illuminate\Support\Facades\Schema::hasTable('payroll_periods')) {
+        if (Schema::hasTable('payroll_periods')) {
             $normalizedId = strtolower($periodeId);
-            $dbPeriod = \App\Models\PayrollPeriod::whereRaw('LOWER(id) = ?', [$normalizedId])
+            $dbPeriod = PayrollPeriod::query()
+                ->whereRaw('LOWER(id) = ?', [$normalizedId])
                 ->orWhereRaw('LOWER(uuid) = ?', [$normalizedId])
                 ->first();
         }
 
         $fixture = $this->fixtureService->getByPeriodoId($periodeId);
+        $realData = $dbPeriod === null ? null : $this->databaseAggregation($dbPeriod);
 
         if ($dbPeriod !== null) {
             $metaId = (string) ($dbPeriod->uuid ?: $dbPeriod->id);
-            $metaNama = $dbPeriod->nama_periode ?: \App\Models\PayrollPeriod::generateNamaPeriode($dbPeriod->tanggal_mulai);
-            $metaMulai = \Carbon\Carbon::parse($dbPeriod->tanggal_mulai)->format('Y-m-d');
-            $metaAkhir = \Carbon\Carbon::parse($dbPeriod->tanggal_akhir)->format('Y-m-d');
+            $metaNama = $dbPeriod->nama_periode ?: PayrollPeriod::generateNamaPeriode($dbPeriod->tanggal_mulai);
+            $metaMulai = $dbPeriod->tanggal_mulai?->format('Y-m-d');
+            $metaAkhir = $dbPeriod->tanggal_akhir?->format('Y-m-d');
             $metaStatus = $dbPeriod->status ?: 'Draf';
 
-            if ($fixture !== null) {
-                // Gunakan metadata dari database yang telah diselaraskan dengan agregat demo fixture
+            if ($realData !== null) {
+                $payload = [
+                    'periodeId' => $metaId,
+                    'namaPeriode' => $metaNama,
+                    'tanggalMulai' => $metaMulai,
+                    'tanggalAkhir' => $metaAkhir,
+                    'statusPeriode' => $metaStatus,
+                    ...$realData,
+                ];
+            } elseif ($fixture !== null) {
                 $payload = [
                     'periodeId' => $metaId,
                     'namaPeriode' => $metaNama,
@@ -80,7 +84,6 @@ class RekapBiayaController extends Controller
                     'diperbaruiPada' => $fixture['diperbaruiPada'],
                 ];
             } else {
-                // Periode baru di database tanpa transaksi payroll/termin
                 $payload = [
                     'periodeId' => $metaId,
                     'namaPeriode' => $metaNama,
@@ -110,41 +113,98 @@ class RekapBiayaController extends Controller
         return response()->json($payload, 200);
     }
 
-    private function resolveRole(string $token): ?string
+    private function databaseAggregation(PayrollPeriod $period): ?array
     {
-        $roles = [
-            'mock-manajemen' => 'manajemen',
-            'mock-keuangan' => 'petugas_keuangan',
-            'mock-e2' => 'layanan_e2',
-            'mock-karyawan' => 'karyawan',
-            'mock-tenaga-ahli' => 'tenaga_ahli',
-        ];
+        $components = Schema::hasTable('payroll_components')
+            ? PayrollComponent::query()->where('payroll_period_id', $period->id)->get()
+            : collect();
+        $paidTermRows = Schema::hasTable('expert_termins')
+            ? ExpertTermin::query()
+                ->where('payroll_period_id', $period->id)
+                ->where('status', 'Dibayar')
+                ->get()
+            : collect();
 
-        return $roles[$token] ?? null;
+        if ($components->isEmpty() && $paidTermRows->isEmpty()) {
+            return null;
+        }
+
+        $start = $period->tanggal_mulai?->format('Y-m-d');
+        $end = $period->tanggal_akhir?->format('Y-m-d');
+        $paidTermRows = $paidTermRows->filter(static function (ExpertTermin $termin) use ($start, $end): bool {
+            if ($termin->tanggal_bayar === null) {
+                return false;
+            }
+
+            $paidOn = $termin->tanggal_bayar->format('Y-m-d');
+
+            return ($start === null || $paidOn >= $start)
+                && ($end === null || $paidOn <= $end);
+        });
+
+        $grossCents = 0;
+        $bonusCents = 0;
+        $deductionCents = 0;
+        $employeeBpjsCents = 0;
+        $employerBpjsCents = 0;
+
+        foreach ($components as $component) {
+            $bonusCents += $this->toCents($component->bonus);
+            $grossCents += $this->toCents($component->gaji_pokok) + $this->toCents($component->bonus);
+            $employeeBpjsCents += $this->toCents($component->bpjs_karyawan);
+            $employerBpjsCents += $this->toCents($component->bpjs_perusahaan);
+
+            foreach ($component->komponen ?? [] as $item) {
+                if (! ($item['aktif'] ?? false)) {
+                    continue;
+                }
+
+                if (($item['jenis'] ?? null) === 'pendapatan') {
+                    $grossCents += $this->toCents($item['nominal'] ?? 0);
+                } elseif (($item['jenis'] ?? null) === 'potongan') {
+                    $deductionCents += $this->toCents($item['nominal'] ?? 0);
+                }
+            }
+        }
+
+        $terminCents = $paidTermRows->sum(fn (ExpertTermin $termin): int => $this->toCents($termin->nominal));
+        $employeeCount = $components->pluck('employee_id')->unique()->count();
+
+        return [
+            'adaData' => $components->isNotEmpty() || $paidTermRows->isNotEmpty(),
+            'jumlahKaryawan' => $employeeCount,
+            'totalPendapatan' => $grossCents / 100,
+            'totalBonus' => $bonusCents / 100,
+            'totalPotongan' => $deductionCents / 100,
+            'totalBpjsKaryawan' => $employeeBpjsCents / 100,
+            'totalGajiBersih' => ($grossCents - $deductionCents - $employeeBpjsCents) / 100,
+            'totalBpjsPerusahaan' => $employerBpjsCents / 100,
+            'totalTermin' => $terminCents / 100,
+            'jumlahTermin' => $paidTermRows->count(),
+            'totalBiaya' => null,
+            'diperbaruiPada' => now()->timezone('+07:00')->toIso8601String(),
+        ];
+    }
+
+    private function toCents(mixed $amount): int
+    {
+        return (int) round((float) $amount * 100);
     }
 
     private function extractPeriodoId(Request $request): ?string
     {
         $rawQuery = (string) $request->server->get('QUERY_STRING', '');
-
         if ($rawQuery === '') {
             return null;
         }
 
         preg_match_all('/(?:^|&)(?:periodeId=)([^&]*)/i', $rawQuery, $matches);
         $values = array_values(array_map(static fn ($item) => urldecode($item), $matches[1] ?? []));
-
-        if (count($values) !== 1) {
+        if (count($values) !== 1 || $values[0] === '' || trim($values[0]) === '') {
             return null;
         }
 
-        $value = $values[0];
-
-        if ($value === '' || trim($value) === '') {
-            return null;
-        }
-
-        return $value;
+        return $values[0];
     }
 
     private function invalidPeriodoId(): JsonResponse
@@ -159,17 +219,6 @@ class RekapBiayaController extends Controller
                 ],
             ],
         ], 400);
-    }
-
-    private function unauthorized(): JsonResponse
-    {
-        return response()->json([
-            'code' => 'UNAUTHORIZED',
-            'message' => 'Token tidak tersedia atau tidak valid.',
-            'details' => [],
-        ], 401, [
-            'WWW-Authenticate' => 'Bearer',
-        ]);
     }
 
     private function forbidden(): JsonResponse

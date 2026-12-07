@@ -2,8 +2,8 @@
   "openapi": "3.0.3",
   "info": {
     "title": "API Rekap Biaya Payroll F-5",
-    "version": "v0.3",
-    "description": "Draf revisi implementasi backend lokal, tanggal 2026-12-01. Memuat kontrak rekap v0.2 serta endpoint periode, komponen gaji, dan audit yang tersedia pada demo Laravel. Review E-2, Q-12, Q-17, autentikasi F-1, dan integrasi F-2/F-3 masih terbuka. Identitas akun payroll pada demo adalah simulasi yang dipetakan server, bukan autentikasi produksi."
+    "version": "v0.4",
+    "description": "Draf implementasi backend lokal, tanggal 2026-12-07. Memuat kontrak rekap v0.2 serta endpoint periode, komponen gaji, termin tenaga ahli, dan audit pada demo Laravel. Pembayaran termin untuk rekap memakai tanggalBayar di rentang periode sebagai pilihan implementasi sementara. Review E-2, Q-12, Q-17, autentikasi F-1, dan integrasi F-2/F-3 masih terbuka. Identitas akun demo adalah simulasi yang dipetakan server, bukan autentikasi produksi."
   },
   "servers": [
     {
@@ -12,7 +12,7 @@
     },
     {
       "url": "http://127.0.0.1:8001",
-      "description": "Aplikasi Laravel demo, termasuk periode, komponen, dan audit"
+      "description": "Aplikasi Laravel demo, termasuk periode, komponen, termin, dan audit"
     }
   ],
   "tags": [
@@ -31,6 +31,10 @@
     {
       "name": "Audit Payroll",
       "description": "Riwayat perubahan payroll yang hanya dapat dibaca oleh admin payroll."
+    },
+    {
+      "name": "Termin Tenaga Ahli",
+      "description": "Pengajuan, verifikasi, dan pencatatan pembayaran termin tenaga ahli."
     }
   ],
   "security": [
@@ -247,6 +251,523 @@
                     },
                     "x-file": "examples/error.json"
                   }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/payroll/v1/termin": {
+      "get": {
+        "tags": [
+          "Termin Tenaga Ahli"
+        ],
+        "summary": "Membaca daftar termin tenaga ahli",
+        "operationId": "getExpertTermins",
+        "description": "Mengambil daftar termin. Tenaga ahli hanya melihat termin dengan expertId miliknya. Filter opsional tersedia untuk periode, status, dan teks pencarian.",
+        "x-allowed-roles": [
+          "tenaga_ahli",
+          "pm",
+          "petugas_payroll",
+          "admin_payroll",
+          "petugas_keuangan"
+        ],
+        "parameters": [
+          {
+            "name": "periodeId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 255
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Daftar termin berhasil dibaca.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExpertTerminList"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token tidak tersedia atau tidak valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Peran tidak memiliki izin membaca termin.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Termin Tenaga Ahli"
+        ],
+        "summary": "Membuat termin tenaga ahli",
+        "operationId": "createExpertTermin",
+        "description": "Status awal selalu Draf. kodeTermin dapat dikirim atau dibuat oleh server.",
+        "x-allowed-roles": [
+          "tenaga_ahli",
+          "pm",
+          "petugas_payroll",
+          "admin_payroll"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExpertTerminInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Termin berhasil dibuat.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExpertTermin"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token tidak tersedia atau tidak valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Peran tidak memiliki izin membuat termin.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Data termin tidak valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/payroll/v1/termin/{terminId}": {
+      "put": {
+        "tags": [
+          "Termin Tenaga Ahli"
+        ],
+        "summary": "Mengubah termin tenaga ahli",
+        "operationId": "updateExpertTermin",
+        "description": "Termin berstatus Dibayar tidak dapat diubah. Perubahan data mengembalikan status dan verifikasi ke Draf.",
+        "x-allowed-roles": [
+          "tenaga_ahli",
+          "pm",
+          "petugas_payroll",
+          "admin_payroll"
+        ],
+        "parameters": [
+          {
+            "name": "terminId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExpertTerminUpdateInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Termin berhasil diperbarui.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExpertTermin"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token tidak tersedia atau tidak valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Peran tidak memiliki izin mengubah termin.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Termin tidak ditemukan.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Termin sudah Dibayar dan terkunci.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Data termin tidak valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Termin Tenaga Ahli"
+        ],
+        "summary": "Menghapus termin Draf",
+        "operationId": "deleteExpertTermin",
+        "x-allowed-roles": [
+          "tenaga_ahli",
+          "pm",
+          "petugas_payroll",
+          "admin_payroll"
+        ],
+        "parameters": [
+          {
+            "name": "terminId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Termin Draf berhasil dihapus."
+          },
+          "401": {
+            "description": "Token tidak tersedia atau tidak valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Peran tidak memiliki izin menghapus termin.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Termin tidak ditemukan.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Hanya termin berstatus Draf yang dapat dihapus.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/payroll/v1/termin/{terminId}/verifikasi": {
+      "post": {
+        "tags": [
+          "Termin Tenaga Ahli"
+        ],
+        "summary": "Memverifikasi termin",
+        "operationId": "verifyExpertTermin",
+        "description": "Keputusan Tolak mewajibkan catatan. Perubahan status dan audit ditulis dalam satu transaksi.",
+        "x-allowed-roles": [
+          "pm",
+          "admin_payroll"
+        ],
+        "parameters": [
+          {
+            "name": "terminId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExpertTerminDecision"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Termin berhasil diverifikasi.",
+            "headers": {
+              "X-Request-Id": {
+                "description": "ID korelasi audit.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExpertTermin"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token tidak tersedia atau tidak valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Hanya PM atau admin payroll yang dapat memverifikasi.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Termin tidak ditemukan.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Status termin tidak dapat diverifikasi.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Keputusan atau catatan verifikasi tidak valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/payroll/v1/termin/{terminId}/bayar": {
+      "post": {
+        "tags": [
+          "Termin Tenaga Ahli"
+        ],
+        "summary": "Mencatat pembayaran termin",
+        "operationId": "payExpertTermin",
+        "description": "Hanya termin Disetujui PM yang dapat dibayar. tanggalBayar wajib berupa tanggal YYYY-MM-DD. Perubahan dan audit ditulis dalam satu transaksi.",
+        "x-allowed-roles": [
+          "petugas_keuangan",
+          "admin_payroll"
+        ],
+        "parameters": [
+          {
+            "name": "terminId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExpertTerminPayment"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Pembayaran termin berhasil dicatat.",
+            "headers": {
+              "X-Request-Id": {
+                "description": "ID korelasi audit.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExpertTermin"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token tidak tersedia atau tidak valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Peran tidak memiliki izin mencatat pembayaran.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Termin tidak ditemukan.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Termin belum berstatus Disetujui PM.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "tanggalBayar tidak valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -1187,7 +1708,7 @@
       "BearerAuth": {
         "type": "http",
         "scheme": "bearer",
-        "description": "Usulan autentikasi mengikuti F-1. Belum menetapkan JWT atau alur OAuth. Mock menerima mock-manajemen, mock-keuangan, dan mock-e2. Token demo bukan kredensial mitra."
+        "description": "Usulan autentikasi mengikuti F-1. Belum menetapkan JWT atau alur OAuth. Mock menerima mock-manajemen, mock-keuangan, mock-e2, mock-payroll, mock-admin-payroll, mock-pm, dan mock-tenaga-ahli. Token demo bukan kredensial mitra."
       }
     },
     "schemas": {
@@ -1357,6 +1878,8 @@
               "UNAUTHORIZED",
               "FORBIDDEN",
               "PERIODE_NOT_FOUND",
+              "TERMIN_NOT_FOUND",
+              "TERMIN_CONFLICT",
               "METHOD_NOT_ALLOWED",
               "ROUTE_NOT_FOUND",
               "VALIDATION_ERROR",
@@ -1853,6 +2376,311 @@
           }
         }
       },
+      "ExpertTerminList": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "data",
+          "total"
+        ],
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExpertTermin"
+            }
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "ExpertTerminInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "periodeId",
+          "expertId",
+          "namaTenagaAhli",
+          "peran",
+          "nomorKontrak",
+          "projectId",
+          "namaProyek",
+          "namaTermin",
+          "deliverable",
+          "nominal",
+          "tanggalJatuhTempo"
+        ],
+        "properties": {
+          "kodeTermin": {
+            "type": "string",
+            "maxLength": 50,
+            "description": "Opsional saat membuat. Server membuat kode TRM-YYYY-NNN bila tidak dikirim.",
+            "example": "TRM-2026-001"
+          },
+          "periodeId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "example": "01a1193d-2500-7c04-854b-8bf03c711dde"
+          },
+          "expertId": {
+            "type": "string",
+            "maxLength": 64,
+            "example": "EXP-001"
+          },
+          "namaTenagaAhli": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "peran": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "nomorKontrak": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "projectId": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "namaProyek": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "namaTermin": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "deliverable": {
+            "type": "string",
+            "maxLength": 10000
+          },
+          "nominal": {
+            "type": "number",
+            "minimum": 0.01,
+            "maximum": 9999999999999.99,
+            "multipleOf": 0.01
+          },
+          "tanggalJatuhTempo": {
+            "type": "string",
+            "format": "date"
+          }
+        }
+      },
+      "ExpertTerminUpdateInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "periodeId",
+          "expertId",
+          "namaTenagaAhli",
+          "peran",
+          "nomorKontrak",
+          "projectId",
+          "namaProyek",
+          "namaTermin",
+          "deliverable",
+          "nominal",
+          "tanggalJatuhTempo"
+        ],
+        "properties": {
+          "periodeId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "expertId": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "namaTenagaAhli": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "peran": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "nomorKontrak": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "projectId": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "namaProyek": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "namaTermin": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "deliverable": {
+            "type": "string",
+            "maxLength": 10000
+          },
+          "nominal": {
+            "type": "number",
+            "minimum": 0.01,
+            "maximum": 9999999999999.99,
+            "multipleOf": 0.01
+          },
+          "tanggalJatuhTempo": {
+            "type": "string",
+            "format": "date"
+          }
+        }
+      },
+      "ExpertTerminDecision": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "keputusan"
+        ],
+        "properties": {
+          "keputusan": {
+            "type": "string",
+            "enum": [
+              "Setuju",
+              "Tolak"
+            ]
+          },
+          "catatan": {
+            "type": "string",
+            "maxLength": 2000,
+            "description": "Wajib jika keputusan Tolak."
+          }
+        }
+      },
+      "ExpertTerminPayment": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "tanggalBayar"
+        ],
+        "properties": {
+          "tanggalBayar": {
+            "type": "string",
+            "format": "date"
+          }
+        }
+      },
+      "ExpertTermin": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "kodeTermin",
+          "periodeId",
+          "expertId",
+          "namaTenagaAhli",
+          "peran",
+          "nomorKontrak",
+          "projectId",
+          "namaProyek",
+          "namaTermin",
+          "deliverable",
+          "nominal",
+          "tanggalJatuhTempo",
+          "tanggalBayar",
+          "status",
+          "catatanVerifikasi",
+          "verifiedBy",
+          "verifiedAt",
+          "paidBy",
+          "paidAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Kode termin yang dipakai sebagai ID publik pada endpoint."
+          },
+          "kodeTermin": {
+            "type": "string",
+            "example": "TRM-2026-001"
+          },
+          "periodeId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "expertId": {
+            "type": "string"
+          },
+          "namaTenagaAhli": {
+            "type": "string"
+          },
+          "peran": {
+            "type": "string"
+          },
+          "nomorKontrak": {
+            "type": "string"
+          },
+          "projectId": {
+            "type": "string"
+          },
+          "namaProyek": {
+            "type": "string"
+          },
+          "namaTermin": {
+            "type": "string"
+          },
+          "deliverable": {
+            "type": "string"
+          },
+          "nominal": {
+            "type": "number",
+            "minimum": 0,
+            "multipleOf": 0.01
+          },
+          "tanggalJatuhTempo": {
+            "type": "string",
+            "format": "date"
+          },
+          "tanggalBayar": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "Draf",
+              "Menunggu Verifikasi PM",
+              "Disetujui PM",
+              "Ditolak",
+              "Dibayar"
+            ]
+          },
+          "catatanVerifikasi": {
+            "type": "string",
+            "nullable": true
+          },
+          "verifiedBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "verifiedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "paidBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "paidAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        }
+      },
       "PayrollAuditEvent": {
         "type": "object",
         "additionalProperties": false,
@@ -1884,7 +2712,9 @@
             "type": "string",
             "enum": [
               "periode.tanggal_diperbarui",
-              "komponen_gaji.diperbarui"
+              "komponen_gaji.diperbarui",
+              "termin.diverifikasi",
+              "termin.dibayar"
             ]
           },
           "object": {
@@ -1938,6 +2768,7 @@
               "manajemen",
               "petugas_keuangan",
               "layanan_e2",
+              "pm",
               "karyawan",
               "tenaga_ahli"
             ]
@@ -1957,7 +2788,8 @@
             "type": "string",
             "enum": [
               "PeriodePayroll",
-              "KomponenGaji"
+              "KomponenGaji",
+              "ExpertTermin"
             ]
           },
           "id": {
