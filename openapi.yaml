@@ -3,16 +3,27 @@ info:
   title: API Rekap Biaya Payroll F-5
   version: v0.4
   description: 'Draf implementasi backend lokal, tanggal 2026-12-07. Memuat kontrak
+<<<<<<< HEAD
+    rekap v0.2, endpoint payroll lokal, autentikasi F-1 v1.0, serta referensi SDM
+    F-2 v1.1. Integrasi upstream diuji dengan HTTP fake, bukan layanan produksi.
+    Review E-2, Q-12, Q-17, dan integrasi F-3 masih terbuka. Token mock bukan
+    autentikasi produksi.'
+=======
     rekap v0.2 serta endpoint periode, komponen gaji, termin tenaga ahli, dan audit
     pada demo Laravel. Pembayaran termin untuk rekap memakai tanggalBayar di rentang
     periode sebagai pilihan implementasi sementara. Review E-2, Q-12, Q-17,
     autentikasi F-1, dan integrasi F-2/F-3 masih terbuka. Identitas akun demo adalah
     simulasi yang dipetakan server, bukan autentikasi produksi.'
+>>>>>>> 8ce76bb4c90882b1634d1b5130dc01e9541cdd77
 servers:
 - url: http://127.0.0.1:8000
   description: Mock Python lokal, hanya endpoint rekap biaya
 - url: http://127.0.0.1:8001
+<<<<<<< HEAD
+  description: Aplikasi Laravel demo, termasuk payroll, autentikasi, dan referensi SDM
+=======
   description: Aplikasi Laravel demo, termasuk periode, komponen, termin, dan audit
+>>>>>>> 8ce76bb4c90882b1634d1b5130dc01e9541cdd77
 tags:
 - name: Rekap Biaya
   description: Agregat payroll dan pembayaran termin per periode.
@@ -22,8 +33,13 @@ tags:
   description: Pengelolaan nominal komponen gaji per karyawan dan periode.
 - name: Audit Payroll
   description: Riwayat perubahan payroll yang hanya dapat dibaca oleh admin payroll.
+<<<<<<< HEAD
+- name: Referensi SDM
+  description: Referensi karyawan dari layanan F-2 atau seed mock lokal.
+=======
 - name: Termin Tenaga Ahli
   description: Pengajuan, verifikasi, dan pencatatan pembayaran termin tenaga ahli.
+>>>>>>> 8ce76bb4c90882b1634d1b5130dc01e9541cdd77
 security:
 - BearerAuth: []
 paths:
@@ -194,6 +210,28 @@ paths:
                     - field: periodeId
                       message: UUID periode tidak dikenal.
                   x-file: examples/error.json
+<<<<<<< HEAD
+  /api/payroll/v1/referensi-sdm:
+    get:
+      tags:
+      - Referensi SDM
+      summary: Membaca referensi SDM
+      operationId: getSdmReference
+      description: 'Mengembalikan field referensi yang diperlukan payroll. Mode mock
+        menggunakan source seed_mock. Mode live memanggil F-2 API-K02-16 v1.1 dan
+        mengembalikan error 502/503 tanpa fallback bila upstream gagal.'
+      x-allowed-roles:
+      - petugas_payroll
+      - admin_payroll
+      - approver_payroll
+      responses:
+        '200':
+          description: Referensi SDM berhasil diambil.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SdmReferenceResponse'
+=======
   /api/payroll/v1/termin:
     get:
       tags:
@@ -234,6 +272,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ExpertTerminList'
+>>>>>>> 8ce76bb4c90882b1634d1b5130dc01e9541cdd77
         '401':
           description: Token tidak tersedia atau tidak valid.
           content:
@@ -241,11 +280,19 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
         '403':
+<<<<<<< HEAD
+          description: Peran tidak memiliki izin membaca referensi SDM.
+=======
           description: Peran tidak memiliki izin membaca termin.
+>>>>>>> 8ce76bb4c90882b1634d1b5130dc01e9541cdd77
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+<<<<<<< HEAD
+        '500':
+          description: Mode integrasi F-1 atau F-2 tidak valid.
+=======
     post:
       tags:
       - Termin Tenaga Ahli
@@ -272,16 +319,26 @@ paths:
                 $ref: '#/components/schemas/ExpertTermin'
         '401':
           description: Token tidak tersedia atau tidak valid.
+>>>>>>> 8ce76bb4c90882b1634d1b5130dc01e9541cdd77
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+<<<<<<< HEAD
+        '502':
+          description: Respons upstream F-1/F-2 tidak valid atau permintaan ditolak.
+=======
         '403':
           description: Peran tidak memiliki izin membuat termin.
+>>>>>>> 8ce76bb4c90882b1634d1b5130dc01e9541cdd77
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+<<<<<<< HEAD
+        '503':
+          description: Layanan autentikasi F-1 atau referensi SDM F-2 tidak tersedia.
+=======
         '422':
           description: Data termin tidak valid.
           content:
@@ -519,6 +576,7 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
         '422':
           description: tanggalBayar tidak valid.
+>>>>>>> 8ce76bb4c90882b1634d1b5130dc01e9541cdd77
           content:
             application/json:
               schema:
@@ -1164,9 +1222,14 @@ components:
       type: http
       scheme: bearer
       description: Usulan autentikasi mengikuti F-1. Belum menetapkan JWT atau alur
+<<<<<<< HEAD
+        OAuth. Mode F-1 mock/hybrid/live memakai kredensial bearer. Token mock
+        tersedia hanya untuk demo dan bukan kredensial mitra.
+=======
         OAuth. Mock menerima mock-manajemen, mock-keuangan, mock-e2, mock-payroll,
         mock-admin-payroll, mock-pm, dan mock-tenaga-ahli. Token demo
         bukan kredensial mitra.
+>>>>>>> 8ce76bb4c90882b1634d1b5130dc01e9541cdd77
   schemas:
     RekapBiaya:
       type: object
@@ -1334,6 +1397,12 @@ components:
           - ROUTE_NOT_FOUND
           - VALIDATION_ERROR
           - INTERNAL_SERVER_ERROR
+          - AUTH_CONFIGURATION_ERROR
+          - F1_UPSTREAM_ERROR
+          - F1_SERVICE_UNAVAILABLE
+          - SDM_CONFIGURATION_ERROR
+          - F2_UPSTREAM_ERROR
+          - F2_SERVICE_UNAVAILABLE
           description: Kode galat draf. Pemetaan 400/401/403/404 sesuai contoh respons.
             405 dan route 404 hanya untuk proteksi mock. INTERNAL_SERVER_ERROR
             digunakan bila penulisan audit gagal dan transaksi dibatalkan.
@@ -1695,6 +1764,51 @@ components:
         diperbaruiPada:
           type: string
           format: date-time
+    SdmReferenceResponse:
+      type: object
+      additionalProperties: false
+      required:
+      - source
+      - items
+      properties:
+        source:
+          type: string
+          enum:
+          - f2
+          - seed_mock
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/SdmReferenceItem'
+    SdmReferenceItem:
+      type: object
+      additionalProperties: false
+      required:
+      - employeeId
+      - nomorPegawai
+      - namaLengkap
+      - jabatanId
+      - namaJabatan
+      - statusKerja
+      properties:
+        employeeId:
+          type: string
+          example: 01a1193d-2500-7a65-bdb4-5eae1e03176a
+        nomorPegawai:
+          type: string
+          example: PEG-001
+        namaLengkap:
+          type: string
+          example: Karyawan Demo 1
+        jabatanId:
+          type: string
+          example: JAB-001
+        namaJabatan:
+          type: string
+          example: Staf Operasional
+        statusKerja:
+          type: string
+          example: AKTIF
     PayrollAuditResponse:
       type: object
       additionalProperties: false
@@ -2031,6 +2145,10 @@ components:
           - manajemen
           - petugas_keuangan
           - layanan_e2
+<<<<<<< HEAD
+          - approver_payroll
+=======
+>>>>>>> 8ce76bb4c90882b1634d1b5130dc01e9541cdd77
           - pm
           - karyawan
           - tenaga_ahli

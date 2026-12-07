@@ -2,7 +2,7 @@
 
 Aplikasi web ERP PT Anaheim Nimbus Universal, Kelompok 5 Kelas F, modul payroll dan rekap biaya.
 
-**Catatan penting:** Backend saat ini menggunakan fixture demo dan autentikasi mock untuk F-1. Integrasi API modul F-4 (cuti) telah diterapkan pada fitur Periode Payroll untuk membaca cuti karyawan (status APPROVED) dari http://localhost:3000. F-2 (karyawan) dan F-3 (kehadiran) belum diintegrasikan secara langsung. Token demo menggantikan autentikasi F-1 sampai integrasi tersedia.
+**Catatan penting:** Autentikasi F-1 dan referensi SDM F-2 memiliki mode mock/live. Tes integrasi menggunakan HTTP fake dan bukan bukti bahwa layanan upstream aktif. Integrasi API F-4 membaca cuti berstatus APPROVED dari http://localhost:3000. F-3 (kehadiran) belum diintegrasikan.
 
 ---
 
@@ -173,7 +173,35 @@ PATCH /api/payroll/v1/periode/{periodeId}  # Perbarui periode parsial (Petugas/A
 | `mock-e2` | layanan_e2 | Diizinkan (200) | Ditolak (403) |
 | `mock-karyawan` | karyawan | Ditolak (403) | Ditolak (403) |
 
-### 3. Integrasi Cuti F-4 (API-K05-06 / FTR-K05-01 / Pertemuan 6)
+### 3. Autentikasi F-1 dan Referensi SDM F-2
+
+F-1 memverifikasi Bearer token melalui `GET {F1_BASE_URL}{F1_VERIFY_PATH}`. Mode `mock` hanya memakai token demo, `hybrid` mencoba token demo lebih dahulu lalu meneruskan token lain ke F-1, dan `live` selalu memverifikasi ke F-1. Identitas aktif dari F-1 memuat `akunId`, `employeeId`, `nama`, `kodePeran`, `jabatan`, dan `status`.
+
+Role F-1 dipetakan case-insensitive: `ADMIN` menjadi `admin_payroll`; `AM`/`PETUGAS_PAYROLL` menjadi `petugas_payroll`; `CEO`/`COO`/`CTO`/`APPROVER_PAYROLL` menjadi `approver_payroll`; `PM` menjadi `pm`; `PETUGAS_KEUANGAN`/`FINANCE` menjadi `petugas_keuangan`; sedangkan `MANAJEMEN`, `LAYANAN_E2`, `KARYAWAN`, dan `TENAGA_AHLI` mempertahankan nama role yang sama.
+
+Token demo tambahan: `mock-approver` mewakili `approver_payroll`, `mock-pm` mewakili `pm`, dan `mock-karyawan-2` mewakili akun karyawan kedua.
+
+F-2 menyediakan referensi SDM melalui endpoint internal:
+
+```
+GET /api/payroll/v1/referensi-sdm
+Authorization: Bearer <token F-5>
+```
+
+Mode `F2_SDM_MODE=mock` mengembalikan data seed dengan `source: seed_mock`. Mode `live` mengambil `GET /api/v1/referensi/sdm` dan menerima daftar di key `data` atau `items`. Kegagalan upstream menghasilkan HTTP 502/503 tanpa fallback ke data seed.
+
+```env
+F1_AUTH_MODE=mock
+F1_BASE_URL=http://localhost:4100
+F1_VERIFY_PATH=/api/v1/auth/me
+F2_SDM_MODE=mock
+F2_BASE_URL=http://localhost:8080
+F2_TOKEN=
+```
+
+`F2_TOKEN` hanya digunakan di backend. Akses endpoint referensi dibatasi ke `petugas_payroll`, `admin_payroll`, dan `approver_payroll`. Integrasi upstream diuji memakai `Http::fake()`, bukan koneksi langsung ke F-1/F-2.
+
+### 4. Integrasi Cuti F-4 (API-K05-06 / FTR-K05-01 / Pertemuan 6)
 
 Endpoint internal backend Laravel untuk mengambil data cuti karyawan berstatus `APPROVED` dari layanan produsen F-4 (API-K04-07 `GET /api/v1/leave-status`). Parameter tanggal `from` dan `to` diambil langsung dari tanggal periode aktif yang tersimpan di database.
 
@@ -201,11 +229,11 @@ Token `F4_TOKEN` hanya disimpan di sisi backend Laravel dan tidak pernah dikirim
 
 #### Batasan Integrasi:
 - Rentang tanggal periode dibatasi maksimal **31 hari inklusif** mengikuti kontrak F-4.
-- F-1 masih menggunakan simulasi autentikasi token demo lokal (`mock-payroll`).
+- Mode default F-1 tetap `mock`; mode `hybrid` dan `live` tersedia tetapi belum diuji ke layanan upstream langsung.
 - F-4 saat ini berjalan dengan `employeeSource: seed` (data karyawan `EMP-001` merujuk seed lokal).
 - Data cuti yang diambil adalah untuk informasi penyiapan periode payroll (belum dihitung otomatis sebagai potongan gaji payroll atau klaim kesiapan modul payroll secara utuh).
 
-### 4. Komponen Gaji dan Audit (tugas Minggu 9)
+### 5. Komponen Gaji dan Audit (tugas Minggu 9)
 
 ```
 GET /api/payroll/v1/periode/{periodeId}/komponen?employeeId=EMP-001
