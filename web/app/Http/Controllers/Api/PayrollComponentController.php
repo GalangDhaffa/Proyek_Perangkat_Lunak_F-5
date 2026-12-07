@@ -26,6 +26,11 @@ class PayrollComponentController extends Controller
         'admin_payroll',
     ];
 
+    private const LOCKED_PERIOD_STATUSES = [
+        'Menunggu Persetujuan',
+        'Disetujui',
+    ];
+
     private const ALLOWED_PAYLOAD_FIELDS = [
         'employeeId',
         'gajiPokok',
@@ -98,6 +103,10 @@ class PayrollComponentController extends Controller
             return $period;
         }
 
+        if (in_array($period->status, self::LOCKED_PERIOD_STATUSES, true)) {
+            return $this->periodLocked($period);
+        }
+
         $unknownFields = array_diff(array_keys($request->all()), self::ALLOWED_PAYLOAD_FIELDS);
         if ($unknownFields !== []) {
             return $this->validationError(array_map(
@@ -116,7 +125,7 @@ class PayrollComponentController extends Controller
             'bpjsKaryawan' => ['required', 'numeric', 'min:0', 'max:9999999999999.99', 'decimal:0,2'],
             'bpjsPerusahaan' => ['required', 'numeric', 'min:0', 'max:9999999999999.99', 'decimal:0,2'],
             'versiKomponen' => ['required', 'integer', 'min:1'],
-            'komponen' => ['required', 'array'],
+            'komponen' => ['present', 'array'],
             'komponen.*' => ['required', 'array:nama,jenis,nominal,aktif'],
             'komponen.*.nama' => ['required', 'string', 'max:100'],
             'komponen.*.jenis' => ['required', 'string', 'in:pendapatan,potongan'],
@@ -465,6 +474,20 @@ class PayrollComponentController extends Controller
             'message' => 'Hanya petugas atau admin payroll yang memiliki izin mengelola komponen dan pratinjau payroll.',
             'details' => [],
         ], 403);
+    }
+
+    private function periodLocked(PayrollPeriod $period): JsonResponse
+    {
+        return response()->json([
+            'code' => 'PERIODE_LOCKED',
+            'message' => "Komponen payroll tidak dapat diubah karena periode berstatus '{$period->status}'.",
+            'details' => [
+                [
+                    'field' => 'status',
+                    'message' => 'Perubahan hanya diizinkan sebelum periode diajukan atau disetujui.',
+                ],
+            ],
+        ], 409);
     }
 
     private function invalidEmployeeId(string $message = 'employeeId tidak valid. Gunakan format ID referensi karyawan yang benar, contoh EMP-001.'): JsonResponse

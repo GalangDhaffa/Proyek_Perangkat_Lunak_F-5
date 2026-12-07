@@ -622,4 +622,49 @@ class PayrollPeriodApiTest extends TestCase
             'totalBiaya' => null,
         ]);
     }
+
+    /**
+     * PUT dan PATCH menolak perubahan tanggal pada periode berstatus Menunggu Persetujuan atau Disetujui (409 PERIODE_LOCKED).
+     */
+    public function test_put_and_patch_period_reject_locked_statuses_with_409(): void
+    {
+        foreach (['Menunggu Persetujuan', 'Disetujui'] as $lockedStatus) {
+            $uuid = (string) Str::uuid();
+            PayrollPeriod::create([
+                'id' => $uuid,
+                'uuid' => $uuid,
+                'nama_periode' => 'November 2026',
+                'tanggal_mulai' => '2026-11-01',
+                'tanggal_akhir' => '2026-11-30',
+                'tanggal_pembayaran' => '2026-12-01',
+                'status' => $lockedStatus,
+            ]);
+
+            $this->withHeader('Authorization', 'Bearer '.self::TOKEN_PAYROLL)
+                ->putJson('/api/payroll/v1/periode/'.$uuid, [
+                    'tanggalMulai' => '2026-11-02',
+                    'tanggalAkhir' => '2026-11-29',
+                    'tanggalPembayaran' => '2026-12-02',
+                ])
+                ->assertConflict()
+                ->assertJsonPath('code', 'PERIODE_LOCKED');
+
+            $this->withHeader('Authorization', 'Bearer '.self::TOKEN_PAYROLL)
+                ->patchJson('/api/payroll/v1/periode/'.$uuid, [
+                    'tanggalPembayaran' => '2026-12-05',
+                ])
+                ->assertConflict()
+                ->assertJsonPath('code', 'PERIODE_LOCKED');
+
+            $this->assertDatabaseHas('payroll_periods', [
+                'id' => $uuid,
+                'tanggal_mulai' => '2026-11-01',
+                'tanggal_akhir' => '2026-11-30',
+                'tanggal_pembayaran' => '2026-12-01',
+                'status' => $lockedStatus,
+            ]);
+        }
+
+        $this->assertDatabaseCount('payroll_audit_logs', 0);
+    }
 }

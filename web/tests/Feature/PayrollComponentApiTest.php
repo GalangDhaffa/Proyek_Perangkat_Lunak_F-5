@@ -344,6 +344,48 @@ class PayrollComponentApiTest extends TestCase
         $this->assertDatabaseCount('payroll_audit_logs', 1);
     }
 
+    public function test_put_component_accepts_empty_komponen_array(): void
+    {
+        $payload = $this->componentPayload();
+        $payload['komponen'] = [];
+
+        $this->withToken('mock-payroll')
+            ->putJson('/api/payroll/v1/periode/'.self::PERIODO_ID.'/komponen', $payload)
+            ->assertOk()
+            ->assertJsonPath('employeeId', 'EMP-001')
+            ->assertJsonPath('komponen', []);
+
+        $this->withToken('mock-payroll')
+            ->getJson('/api/payroll/v1/periode/'.self::PERIODO_ID.'/komponen?employeeId=EMP-001')
+            ->assertOk()
+            ->assertJsonPath('komponen', []);
+
+        $missingPayload = $this->componentPayload();
+        unset($missingPayload['komponen']);
+
+        $this->withToken('mock-payroll')
+            ->putJson('/api/payroll/v1/periode/'.self::PERIODO_ID.'/komponen', $missingPayload)
+            ->assertUnprocessable()
+            ->assertJsonPath('code', 'VALIDATION_ERROR');
+    }
+
+    public function test_put_component_rejects_locked_period_with_409(): void
+    {
+        $period = PayrollPeriod::query()->findOrFail(self::PERIODO_ID);
+
+        foreach (['Menunggu Persetujuan', 'Disetujui'] as $lockedStatus) {
+            $period->update(['status' => $lockedStatus]);
+
+            $this->withToken('mock-payroll')
+                ->putJson('/api/payroll/v1/periode/'.self::PERIODO_ID.'/komponen', $this->componentPayload())
+                ->assertConflict()
+                ->assertJsonPath('code', 'PERIODE_LOCKED');
+        }
+
+        $this->assertDatabaseCount('payroll_components', 0);
+        $this->assertDatabaseCount('payroll_audit_logs', 0);
+    }
+
     private function componentPayload(): array
     {
         return [
