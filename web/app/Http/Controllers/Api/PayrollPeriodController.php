@@ -33,6 +33,11 @@ class PayrollPeriodController extends Controller
         'admin_payroll',
     ];
 
+    private const LOCKED_PERIOD_STATUSES = [
+        'Menunggu Persetujuan',
+        'Disetujui',
+    ];
+
     private const CANONICAL_FIELDS = [
         'tanggalMulai',
         'tanggalAkhir',
@@ -180,6 +185,10 @@ class PayrollPeriodController extends Controller
         $period = $this->findPeriod($periodeId);
         if ($period === null) {
             return $this->periodNotFound();
+        }
+
+        if (in_array($period->status, self::LOCKED_PERIOD_STATUSES, true)) {
+            return $this->periodLocked($period);
         }
 
         $rawInput = $request->all();
@@ -575,6 +584,20 @@ class PayrollPeriodController extends Controller
                 ],
             ],
         ], 404);
+    }
+
+    private function periodLocked(PayrollPeriod $period): JsonResponse
+    {
+        return response()->json([
+            'code' => 'PERIODE_LOCKED',
+            'message' => "Tanggal periode tidak dapat diubah karena periode berstatus '{$period->status}'.",
+            'details' => [
+                [
+                    'field' => 'status',
+                    'message' => 'Perubahan tanggal hanya diizinkan sebelum periode diajukan atau disetujui.',
+                ],
+            ],
+        ], 409);
     }
 
     private function validationError(array $details): JsonResponse
