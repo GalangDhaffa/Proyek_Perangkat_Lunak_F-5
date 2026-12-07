@@ -4,11 +4,13 @@ use App\Http\Controllers\Api\PayrollAuditLogController;
 use App\Http\Controllers\Api\PayrollComponentController;
 use App\Http\Controllers\Api\PayrollPeriodController;
 use App\Http\Controllers\Api\RekapBiayaController;
+use App\Http\Controllers\Api\SdmReferenceController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('payroll/v1')->group(function () {
     // Rekap Biaya (API-K05-01 / FTR-K05-09)
     Route::get('/rekap-biaya', [RekapBiayaController::class, 'index']);
+    Route::get('/referensi-sdm', [SdmReferenceController::class, 'index']);
 
     // Periode Payroll (API-K05-02 s.d API-K05-05 / FTR-K05-01)
     Route::get('/periode', [PayrollPeriodController::class, 'index']);

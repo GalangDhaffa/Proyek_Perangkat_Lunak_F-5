@@ -1,6 +1,6 @@
 # Progres ERP F5
 
-Pembaruan awal: 19 Oktober 2026, berdasarkan bukti dan laporan di percakapan sampai pukul 19.35 WIB. Ini catatan serah terima, bukan pemeriksaan langsung seluruh isi repo atau komputer anggota. Perbarui setelah pekerjaan nyata selesai.
+Pembaruan awal: 19 Oktober 2026, berdasarkan bukti dan laporan di percakapan sampai pukul 19.35 WIB. Pembaruan terakhir: 7 Desember 2026 berdasarkan implementasi integrasi F-1/F-2 pada branch `feat/integrasi-f1-f2`. Ini catatan serah terima, bukan pemeriksaan langsung seluruh isi repo atau komputer anggota.
 
 Konteks dan pembagian tetap ada di [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md). Aturan pengerjaan ada di [AGENTS.md](AGENTS.md).
 
@@ -16,7 +16,7 @@ Jangan mengubah status menjadi selesai tanpa mencatat hasil dan bukti. Bedakan s
 
 ## Ringkasan saat ini
 
-Kontrak isi rekap API-K05-01 v0.2, mock Python, dan halaman frontend rekap tetap tersedia. Paket OpenAPI v0.3 kini mendokumentasikan endpoint lokal periode, komponen gaji, dan audit. Backend Laravel memiliki validasi gaji pokok positif, aturan rentang tanggal, izin role, dan audit transaksional untuk perubahan tanggal periode serta komponen gaji. Autentikasi F-1 masih simulasi.
+Kontrak isi rekap API-K05-01 v0.2, mock Python, dan halaman frontend rekap tetap tersedia. Paket OpenAPI v0.4 mendokumentasikan endpoint lokal payroll dan referensi SDM. F-1 mendukung mode mock/hybrid/live dengan pemetaan role, sedangkan referensi SDM F-2 mendukung seed mock dan mode live tanpa fallback saat gagal. Suite Laravel pada branch ini lulus 97 tes dan melewati 1 tes. Integrasi langsung upstream belum diverifikasi.
 
 Coding ditangani Muhamad Rizky untuk frontend dan Arinal Haq untuk backend. Dhaffa menangani kontrak/koordinasi, Danny pengujian/laporan, dan Zaki bukti/README.
 
@@ -37,7 +37,7 @@ Coding ditangani Muhamad Rizky untuk frontend dan Arinal Haq untuk backend. Dhaf
 | P-11 | Integrasi UI dengan endpoint Laravel | Rizky dan Arinal | Terverifikasi 20 Oktober 2026. Frontend fetch langsung ke backend tanpa fallback fixture. Kegagalan koneksi ditampilkan sebagai pesan error nyata. |
 | P-12 | Review konsumen E-2 | Dhaffa | Menunggu balasan. Pengguna menyatakan link repo sudah dikirim. |
 | P-13 | Review F-4 | Dhaffa, koordinasi dengan F-4 | Terverifikasi 04 November 2026. Integrasi API-K04-07 status cuti berhasil diterapkan pada backend dan frontend Periode Payroll. |
-| P-14 | Kontrak F-1, F-2, dan F-3 | Dhaffa berkoordinasi dengan tim | Kontrak belum diterima/diperiksa dalam sesi ini. Chat permintaan F-3 telah disusun, pengiriman belum dikonfirmasi. |
+| P-14 | Kontrak F-1, F-2, dan F-3 | Dhaffa berkoordinasi dengan tim | Detail F-1 v1.0 (`GET /api/v1/auth/me`) dan F-2 v1.1 (API-K02-16) diterima untuk implementasi 7 Desember 2026. F-3 masih belum diterima/diperiksa. Koneksi upstream F-1/F-2 belum diuji langsung. |
 | P-15 | Dokumen kontrak API final | Dhaffa | Direncanakan revisi. File yang diperiksa masih memuat status/tenggat lama. |
 | P-16 | Skenario uji dan laporan demo | Danny | Direncanakan. Template sudah dibaca, hasil demo Laravel belum tersedia. |
 | P-17 | Bukti, README, dan commit demo | Zaki | README web/ diperbarui 20 Oktober 2026 dengan panduan instalasi lengkap. Commit demo dan screenshot masih perlu dikerjakan. |
@@ -50,6 +50,7 @@ Coding ditangani Muhamad Rizky untuk frontend dan Arinal Haq untuk backend. Dhaf
 | P-24 | Halaman Termin Tenaga Ahli (FTR-K05-08 / UI-K05-08) | Muhamad Rizky (Frontend) | Terverifikasi 11 November 2026. Rute /termin-tenaga-ahli, sidebar, daftar termin, kartu ringkasan, filter, pencarian, modal detail dan form, serta adapter demo localStorage terpisah. Pesan tidak lagi mengklaim otomatis masuk Rekap Biaya. Dilaporkan 65 tes PHPUnit lulus dan build Vite sukses pada branch frontend. |
 | P-25 | Backend komponen gaji dan pratinjau payroll | Arinal Haq (Backend) | Dilaporkan terverifikasi 10 November 2026. Migration/model komponen per periode dan karyawan, GET/PUT komponen dengan upsert transaksional, POST pratinjau dengan komponen aktif dan F4LeaveService, validasi serta otorisasi payroll/admin. Tes khusus: 8 lulus, 39 assertions. Suite fitur: 69 tes, 68 lulus, 1 dilewati, 247 assertions. F-4 pada pratinjau diuji dengan HTTP Fake. OpenAPI belum diselaraskan dan frontend belum dihubungkan. |
 | P-26 | Validasi aturan bisnis dan jejak audit Minggu 9 | Arinal Haq (Backend) | Terverifikasi 1 Desember 2026 pada branch `feat/audit-validasi-minggu9` berbasis `main` setelah PR #13. Gaji pokok wajib > 0 dan maksimal dua desimal, audit tanggal periode/nominal komponen satu transaksi, akses baca audit admin-only, append-only pada lapisan API/Eloquent, korelasi request, pagination, identitas akun mock terpetakan. Seluruh suite Laravel: 84 lulus, 1 dilewati, 389 assertions. OpenAPI v0.3 YAML/JSON identik dan tervalidasi. |
+| P-29 | Integrasi autentikasi F-1 dan referensi SDM F-2 | Arinal Haq (Backend) | Terverifikasi 7 Desember 2026 pada branch `feat/integrasi-f1-f2` dari `main`. Konfigurasi mode, verifikasi token F-1 dan pemetaan role, API referensi SDM F-2 mock/live, validasi payload serta error upstream. Suite Laravel: 97 lulus, 1 dilewati, 485 assertions. Tes upstream memakai `Http::fake()`, bukan koneksi langsung. OpenAPI v0.4 YAML/JSON sinkron. |
 
 ## Bukti yang sudah diketahui
 
@@ -646,4 +647,28 @@ Pemeriksaan aktual:
 Temuan dan pekerjaan tersisa:
 - Backend `PayrollComponentController::update` memakai aturan `'komponen' => ['required', 'array']` yang menolak array kosong `komponen: []` (422 "The komponen field is required."); perlu diselaraskan dengan Arinal menjadi `'present'` bila komponen tambahan boleh kosong, sementara penyimpanan komponen dengan minimal satu baris atau penghapusan komponen tidak bermasalah.
 - Tampilan masuk/keluar, identitas pengguna nyata (F-1), dan halaman pembacaan audit dilanjutkan setelah mekanisme dan kontrak backend terkait tersedia.
+```
+
+```text
+Tanggal: 7 Desember 2026
+Anggota dan branch: Arinal Haq (Backend), feat/integrasi-f1-f2
+Dasar kerja: branch lokal dibuat dari main, tanpa commit/push.
+Perubahan:
+- Menambahkan konfigurasi F1_AUTH_MODE/F1_BASE_URL/F1_VERIFY_PATH dan F2_SDM_MODE/F2_BASE_URL/F2_TOKEN di config services dan .env.example.
+- F1AuthService memverifikasi Bearer token dengan path auth yang dapat dikonfigurasi, menolak identitas nonaktif, dan memetakan semua kode role F-1 v1.0 ke role F-5. PayrollMockAuthenticator mendukung mode mock/hybrid/live serta token mock-approver, mock-pm, dan mock-karyawan-2.
+- F2SdmService mengambil GET /api/v1/referensi/sdm pada mode live dan menormalisasi array pada key data/items. Mode mock mengembalikan source seed_mock. Error upstream live menghasilkan 502/503 tanpa fallback.
+- SdmReferenceController menyediakan GET /api/payroll/v1/referensi-sdm bagi peran payroll, approver payroll, dengan akses backend.
+- Memperbarui OpenAPI v0.4, README, dan konteks integrasi. Tidak mengubah Blade atau JS di web/resources/.
+
+Pemeriksaan aktual:
+- `cd web; php artisan test` -> 98 tes, 97 lulus, 1 dilewati, 485 assertions.
+- Tes integrasi terpilih -> 10 tes lulus, 67 assertions.
+- `php artisan route:list --path=api/payroll/v1/referensi-sdm --except-vendor` -> route terdaftar.
+- `Http::fake()` menguji pemetaan seluruh role F-1, format envelope `data`/`items` F-2, respons gagal upstream, dan timeout F-2.
+- `python validate_contract.py` -> lulus, contoh rekap dan YAML/JSON valid/sinkron.
+- Pint pada file PHP berubah -> lulus. `git diff --check` -> lulus.
+
+Batas:
+- Pemanggilan F-1 dan F-2 diuji dengan `Http::fake()`. Konektivitas, kredensial, dan respons server upstream langsung belum diuji.
+- F-2 mode live mengembalikan error saat upstream gagal; seed hanya dipakai jika mode mock dipilih.
 ```

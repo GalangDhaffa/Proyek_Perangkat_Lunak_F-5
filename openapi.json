@@ -2,8 +2,8 @@
   "openapi": "3.0.3",
   "info": {
     "title": "API Rekap Biaya Payroll F-5",
-    "version": "v0.3",
-    "description": "Draf revisi implementasi backend lokal, tanggal 2026-12-01. Memuat kontrak rekap v0.2 serta endpoint periode, komponen gaji, dan audit yang tersedia pada demo Laravel. Review E-2, Q-12, Q-17, autentikasi F-1, dan integrasi F-2/F-3 masih terbuka. Identitas akun payroll pada demo adalah simulasi yang dipetakan server, bukan autentikasi produksi."
+    "version": "v0.4",
+    "description": "Draf implementasi backend lokal, tanggal 2026-12-07. Memuat kontrak rekap v0.2, endpoint payroll lokal, autentikasi F-1 v1.0, serta referensi SDM F-2 v1.1. Integrasi upstream diuji dengan HTTP fake, bukan layanan produksi. Review E-2, Q-12, Q-17, dan integrasi F-3 masih terbuka. Token mock bukan autentikasi produksi."
   },
   "servers": [
     {
@@ -12,7 +12,7 @@
     },
     {
       "url": "http://127.0.0.1:8001",
-      "description": "Aplikasi Laravel demo, termasuk periode, komponen, dan audit"
+      "description": "Aplikasi Laravel demo, termasuk payroll, autentikasi, dan referensi SDM"
     }
   ],
   "tags": [
@@ -31,6 +31,10 @@
     {
       "name": "Audit Payroll",
       "description": "Riwayat perubahan payroll yang hanya dapat dibaca oleh admin payroll."
+    },
+    {
+      "name": "Referensi SDM",
+      "description": "Referensi karyawan dari layanan F-2 atau seed mock lokal."
     }
   ],
   "security": [
@@ -247,6 +251,83 @@
                     },
                     "x-file": "examples/error.json"
                   }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/payroll/v1/referensi-sdm": {
+      "get": {
+        "tags": [
+          "Referensi SDM"
+        ],
+        "summary": "Membaca referensi SDM",
+        "operationId": "getSdmReference",
+        "description": "Mengembalikan field referensi yang diperlukan payroll. Mode mock menggunakan source seed_mock. Mode live memanggil F-2 API-K02-16 v1.1 dan mengembalikan error 502/503 tanpa fallback bila upstream gagal.",
+        "x-allowed-roles": [
+          "petugas_payroll",
+          "admin_payroll",
+          "approver_payroll"
+        ],
+        "responses": {
+          "200": {
+            "description": "Referensi SDM berhasil diambil.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SdmReferenceResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token tidak tersedia atau tidak valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Peran tidak memiliki izin membaca referensi SDM.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Mode integrasi F-1 atau F-2 tidak valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Respons upstream F-1/F-2 tidak valid atau permintaan ditolak.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Layanan autentikasi F-1 atau referensi SDM F-2 tidak tersedia.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -1187,7 +1268,7 @@
       "BearerAuth": {
         "type": "http",
         "scheme": "bearer",
-        "description": "Usulan autentikasi mengikuti F-1. Belum menetapkan JWT atau alur OAuth. Mock menerima mock-manajemen, mock-keuangan, dan mock-e2. Token demo bukan kredensial mitra."
+        "description": "Usulan autentikasi mengikuti F-1. Belum menetapkan JWT atau alur OAuth. Mode F-1 mock/hybrid/live memakai kredensial bearer. Token mock tersedia hanya untuk demo dan bukan kredensial mitra."
       }
     },
     "schemas": {
@@ -1360,7 +1441,13 @@
               "METHOD_NOT_ALLOWED",
               "ROUTE_NOT_FOUND",
               "VALIDATION_ERROR",
-              "INTERNAL_SERVER_ERROR"
+              "INTERNAL_SERVER_ERROR",
+              "AUTH_CONFIGURATION_ERROR",
+              "F1_UPSTREAM_ERROR",
+              "F1_SERVICE_UNAVAILABLE",
+              "SDM_CONFIGURATION_ERROR",
+              "F2_UPSTREAM_ERROR",
+              "F2_SERVICE_UNAVAILABLE"
             ],
             "description": "Kode galat draf. Pemetaan 400/401/403/404 sesuai contoh respons. 405 dan route 404 hanya untuk proteksi mock. INTERNAL_SERVER_ERROR digunakan bila penulisan audit gagal dan transaksi dibatalkan."
           },
@@ -1813,6 +1900,67 @@
           }
         }
       },
+      "SdmReferenceResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "source",
+          "items"
+        ],
+        "properties": {
+          "source": {
+            "type": "string",
+            "enum": [
+              "f2",
+              "seed_mock"
+            ]
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SdmReferenceItem"
+            }
+          }
+        }
+      },
+      "SdmReferenceItem": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "employeeId",
+          "nomorPegawai",
+          "namaLengkap",
+          "jabatanId",
+          "namaJabatan",
+          "statusKerja"
+        ],
+        "properties": {
+          "employeeId": {
+            "type": "string",
+            "example": "01a1193d-2500-7a65-bdb4-5eae1e03176a"
+          },
+          "nomorPegawai": {
+            "type": "string",
+            "example": "PEG-001"
+          },
+          "namaLengkap": {
+            "type": "string",
+            "example": "Karyawan Demo 1"
+          },
+          "jabatanId": {
+            "type": "string",
+            "example": "JAB-001"
+          },
+          "namaJabatan": {
+            "type": "string",
+            "example": "Staf Operasional"
+          },
+          "statusKerja": {
+            "type": "string",
+            "example": "AKTIF"
+          }
+        }
+      },
       "PayrollAuditResponse": {
         "type": "object",
         "additionalProperties": false,
@@ -1938,6 +2086,8 @@
               "manajemen",
               "petugas_keuangan",
               "layanan_e2",
+              "approver_payroll",
+              "pm",
               "karyawan",
               "tenaga_ahli"
             ]
