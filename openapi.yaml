@@ -1,17 +1,17 @@
 openapi: 3.0.3
 info:
   title: API Rekap Biaya Payroll F-5
-  version: v0.3
-  description: 'Draf revisi implementasi backend lokal, tanggal 2026-12-01. Memuat
-    kontrak rekap v0.2 serta endpoint periode, komponen gaji, dan audit yang tersedia
-    pada demo Laravel. Review E-2, Q-12, Q-17, autentikasi F-1, dan integrasi F-2/F-3
-    masih terbuka. Identitas akun payroll pada demo adalah simulasi yang dipetakan
-    server, bukan autentikasi produksi.'
+  version: v0.4
+  description: 'Draf revisi implementasi backend lokal, tanggal 2026-12-07. Memuat
+    kontrak rekap v0.2 serta endpoint periode, komponen gaji, audit, dan konfigurasi
+    BPJS yang tersedia pada demo Laravel. Review E-2, Q-12, Q-17, autentikasi F-1,
+    dan integrasi F-2/F-3 masih terbuka. Identitas akun payroll pada demo adalah
+    simulasi yang dipetakan server, bukan autentikasi produksi.'
 servers:
 - url: http://127.0.0.1:8000
   description: Mock Python lokal, hanya endpoint rekap biaya
 - url: http://127.0.0.1:8001
-  description: Aplikasi Laravel demo, termasuk periode, komponen, dan audit
+  description: Aplikasi Laravel demo, termasuk periode, komponen, audit, dan BPJS
 tags:
 - name: Rekap Biaya
   description: Agregat payroll dan pembayaran termin per periode.
@@ -21,6 +21,8 @@ tags:
   description: Pengelolaan nominal komponen gaji per karyawan dan periode.
 - name: Audit Payroll
   description: Riwayat perubahan payroll yang hanya dapat dibaca oleh admin payroll.
+- name: Aturan BPJS
+  description: Pembacaan aturan tarif BPJS dan pengelolaan admin-only beserta riwayat audit.
 security:
 - BearerAuth: []
 paths:
@@ -826,6 +828,130 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+  /api/payroll/v1/bpjs:
+    get:
+      tags:
+      - Aturan BPJS
+      summary: Membaca daftar aturan tarif BPJS
+      operationId: getBpjsRules
+      description: Dapat dibaca oleh peran payroll, manajemen, petugas keuangan, dan layanan E-2.
+      x-allowed-roles:
+      - petugas_payroll
+      - admin_payroll
+      - manajemen
+      - petugas_keuangan
+      - layanan_e2
+      responses:
+        '200':
+          description: Daftar aturan BPJS.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BpjsRuleListResponse'
+        '401':
+          description: Token tidak tersedia atau tidak valid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Peran tidak memiliki izin membaca aturan BPJS.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/payroll/v1/bpjs/{ruleId}:
+    put:
+      tags:
+      - Aturan BPJS
+      summary: Memperbarui tarif aturan BPJS
+      operationId: updateBpjsRule
+      description: Hanya admin_payroll. Perubahan aturan, riwayat, dan audit disimpan dalam satu transaksi.
+      x-allowed-roles:
+      - admin_payroll
+      parameters:
+      - name: ruleId
+        in: path
+        required: true
+        description: UUID aturan BPJS.
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BpjsRuleUpdateRequest'
+      responses:
+        '200':
+          description: Tarif aturan berhasil diperbarui.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BpjsRule'
+        '401':
+          description: Token tidak tersedia atau tidak valid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Hanya admin payroll yang dapat memperbarui tarif.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Aturan BPJS tidak ditemukan.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Tarif wajib berada pada rentang 0 sampai 100 persen dengan maksimal dua desimal.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: Audit gagal ditulis sehingga perubahan tarif dan riwayat dibatalkan.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /api/payroll/v1/bpjs/riwayat:
+    get:
+      tags:
+      - Aturan BPJS
+      summary: Membaca riwayat perubahan tarif BPJS
+      operationId: getBpjsRuleHistory
+      description: Riwayat append-only. Dapat dibaca oleh peran payroll, manajemen, petugas keuangan, dan layanan E-2.
+      x-allowed-roles:
+      - petugas_payroll
+      - admin_payroll
+      - manajemen
+      - petugas_keuangan
+      - layanan_e2
+      responses:
+        '200':
+          description: Daftar riwayat perubahan tarif.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BpjsRuleHistoryListResponse'
+        '401':
+          description: Token tidak tersedia atau tidak valid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Peran tidak memiliki izin membaca riwayat tarif BPJS.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
 components:
   securitySchemes:
     BearerAuth:
@@ -980,6 +1106,139 @@ components:
           description: Waktu agregat dihitung dengan offset WIB +07:00. Pada mock
             nilainya tetap dari fixture.
           example: '2026-10-13T19:43:00+07:00'
+    BpjsRule:
+      type: object
+      additionalProperties: false
+      required:
+      - id
+      - kodeProgram
+      - namaProgram
+      - tarifKaryawan
+      - tarifPerusahaan
+      properties:
+        id:
+          type: string
+          format: uuid
+        kodeProgram:
+          type: string
+          example: BPJS_KESEHATAN
+        namaProgram:
+          type: string
+          example: BPJS Kesehatan
+        tarifKaryawan:
+          type: number
+          minimum: 0
+          maximum: 100
+          multipleOf: 0.01
+          description: Persentase kontribusi karyawan.
+          example: 1.0
+        tarifPerusahaan:
+          type: number
+          minimum: 0
+          maximum: 100
+          multipleOf: 0.01
+          description: Persentase kontribusi perusahaan.
+          example: 4.0
+    BpjsRuleListResponse:
+      type: object
+      additionalProperties: false
+      required:
+      - data
+      - total
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/BpjsRule'
+        total:
+          type: integer
+          minimum: 0
+    BpjsRuleUpdateRequest:
+      type: object
+      additionalProperties: false
+      required:
+      - tarifKaryawan
+      - tarifPerusahaan
+      properties:
+        tarifKaryawan:
+          type: number
+          minimum: 0
+          maximum: 100
+          multipleOf: 0.01
+        tarifPerusahaan:
+          type: number
+          minimum: 0
+          maximum: 100
+          multipleOf: 0.01
+    BpjsRuleHistory:
+      type: object
+      additionalProperties: false
+      required:
+      - id
+      - ruleId
+      - kodeProgram
+      - namaProgram
+      - tarifKaryawanLama
+      - tarifPerusahaanLama
+      - tarifKaryawanBaru
+      - tarifPerusahaanBaru
+      - diubahOleh
+      - requestId
+      - diubahPada
+      properties:
+        id:
+          type: string
+          format: uuid
+        ruleId:
+          type: string
+          format: uuid
+        kodeProgram:
+          type: string
+          nullable: true
+        namaProgram:
+          type: string
+          nullable: true
+        tarifKaryawanLama:
+          type: number
+          minimum: 0
+          maximum: 100
+          multipleOf: 0.01
+        tarifPerusahaanLama:
+          type: number
+          minimum: 0
+          maximum: 100
+          multipleOf: 0.01
+        tarifKaryawanBaru:
+          type: number
+          minimum: 0
+          maximum: 100
+          multipleOf: 0.01
+        tarifPerusahaanBaru:
+          type: number
+          minimum: 0
+          maximum: 100
+          multipleOf: 0.01
+        diubahOleh:
+          type: string
+        requestId:
+          type: string
+        diubahPada:
+          type: string
+          format: date-time
+    BpjsRuleHistoryListResponse:
+      type: object
+      additionalProperties: false
+      required:
+      - data
+      - total
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/BpjsRuleHistory'
+        total:
+          type: integer
+          minimum: 0
     ErrorResponse:
       type: object
       additionalProperties: false
@@ -995,6 +1254,7 @@ components:
           - UNAUTHORIZED
           - FORBIDDEN
           - PERIODE_NOT_FOUND
+          - BPJS_RULE_NOT_FOUND
           - METHOD_NOT_ALLOWED
           - ROUTE_NOT_FOUND
           - VALIDATION_ERROR

@@ -16,7 +16,7 @@ Jangan mengubah status menjadi selesai tanpa mencatat hasil dan bukti. Bedakan s
 
 ## Ringkasan saat ini
 
-Kontrak isi rekap API-K05-01 v0.2, mock Python, dan halaman frontend rekap tetap tersedia. Paket OpenAPI v0.3 kini mendokumentasikan endpoint lokal periode, komponen gaji, dan audit. Backend Laravel memiliki validasi gaji pokok positif, aturan rentang tanggal, izin role, dan audit transaksional untuk perubahan tanggal periode serta komponen gaji. Autentikasi F-1 masih simulasi.
+Kontrak isi rekap API-K05-01 v0.2, mock Python, dan halaman frontend rekap tetap tersedia. Paket OpenAPI v0.4 mendokumentasikan endpoint lokal periode, komponen gaji, audit, serta aturan dan riwayat BPJS yang tersedia pada branch `feat/bpjs-backend`. Backend Laravel memiliki validasi gaji pokok positif, aturan rentang tanggal, izin role, audit transaksional, dan pengelolaan tarif BPJS admin-only. Autentikasi F-1 masih simulasi.
 
 Coding ditangani Muhamad Rizky untuk frontend dan Arinal Haq untuk backend. Dhaffa menangani kontrak/koordinasi, Danny pengujian/laporan, dan Zaki bukti/README.
 
@@ -50,6 +50,7 @@ Coding ditangani Muhamad Rizky untuk frontend dan Arinal Haq untuk backend. Dhaf
 | P-24 | Halaman Termin Tenaga Ahli (FTR-K05-08 / UI-K05-08) | Muhamad Rizky (Frontend) | Terverifikasi 11 November 2026. Rute /termin-tenaga-ahli, sidebar, daftar termin, kartu ringkasan, filter, pencarian, modal detail dan form, serta adapter demo localStorage terpisah. Pesan tidak lagi mengklaim otomatis masuk Rekap Biaya. Dilaporkan 65 tes PHPUnit lulus dan build Vite sukses pada branch frontend. |
 | P-25 | Backend komponen gaji dan pratinjau payroll | Arinal Haq (Backend) | Dilaporkan terverifikasi 10 November 2026. Migration/model komponen per periode dan karyawan, GET/PUT komponen dengan upsert transaksional, POST pratinjau dengan komponen aktif dan F4LeaveService, validasi serta otorisasi payroll/admin. Tes khusus: 8 lulus, 39 assertions. Suite fitur: 69 tes, 68 lulus, 1 dilewati, 247 assertions. F-4 pada pratinjau diuji dengan HTTP Fake. OpenAPI belum diselaraskan dan frontend belum dihubungkan. |
 | P-26 | Validasi aturan bisnis dan jejak audit Minggu 9 | Arinal Haq (Backend) | Terverifikasi 1 Desember 2026 pada branch `feat/audit-validasi-minggu9` berbasis `main` setelah PR #13. Gaji pokok wajib > 0 dan maksimal dua desimal, audit tanggal periode/nominal komponen satu transaksi, akses baca audit admin-only, append-only pada lapisan API/Eloquent, korelasi request, pagination, identitas akun mock terpetakan. Seluruh suite Laravel: 84 lulus, 1 dilewati, 389 assertions. OpenAPI v0.3 YAML/JSON identik dan tervalidasi. |
+| P-27 | Konfigurasi dan riwayat tarif BPJS (FTR-K05-03) | Arinal Haq (Backend) | Terverifikasi 7 Desember 2026 pada branch lokal `feat/bpjs-backend` dari `main`. Migration/model aturan dan riwayat append-only, seeder BPJS Kesehatan 1%/4% dan JHT 2%/3,7%, endpoint baca serta update admin-only dengan audit dan riwayat dalam satu transaksi. Tes khusus: 9 lulus, 38 assertions. Suite Laravel: 96 lulus, 1 dilewati, 456 assertions. OpenAPI v0.4 YAML/JSON identik dan validator lulus; Pint lulus. |
 
 ## Bukti yang sudah diketahui
 
@@ -68,7 +69,7 @@ Bukti berikut berasal dari percakapan. Jangan menganggap seluruhnya sudah tersim
 
 ## Langkah berikutnya berurutan
 
-1. Tinjau OpenAPI v0.3 dengan tim dan konsumen terkait. Kontrak rekap E-2 tetap belum direview.
+1. Tinjau OpenAPI v0.4 dengan tim dan konsumen terkait. Kontrak rekap E-2 tetap belum direview.
 2. Ganti pemetaan akun mock dengan identitas dan peran dari F-1 setelah kontrak autentikasi tersedia. Jangan memakai ID mock sebagai akun produksi.
 3. Koordinasikan pemetaan employeeId dengan F-2 sebelum integrasi sumber data payroll.
 4. Terapkan migrasi audit pada database aplikasi yang digunakan bersama, lalu uji endpoint dari aplikasi yang dijalankan ulang pada lingkungan tersebut.
