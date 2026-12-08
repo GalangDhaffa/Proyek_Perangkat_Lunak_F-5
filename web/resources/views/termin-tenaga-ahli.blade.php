@@ -1,15 +1,15 @@
 <x-layouts.app>
     <x-slot:title>Termin Tenaga Ahli - Universal ERP</x-slot:title>
-    <x-slot:sessionUser>Petugas payroll &middot; Sesi demo</x-slot:sessionUser>
+    <x-slot:sessionUser>Autentikasi simulasi &middot; API Laravel</x-slot:sessionUser>
     <x-slot:breadcrumb>Termin tenaga ahli</x-slot:breadcrumb>
     <x-slot:pageTitle>Termin tenaga ahli</x-slot:pageTitle>
     <x-slot:pageSubtitle>Kelola daftar termin, verifikasi milestone deliverable tenaga ahli, dan catat realisasi pembayaran per periode.</x-slot:pageSubtitle>
 
     <x-slot:headerActions>
         <div class="flex flex-wrap items-center gap-2">
-            <span class="inline-flex items-center gap-1.5 text-xs font-medium text-amber-700 bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-full">
-                <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
-                Mode demo
+            <span id="badge-api-mode" class="inline-flex items-center gap-1.5 text-xs font-medium text-blue-700 bg-blue-50 border border-blue-200 px-2.5 py-1 rounded-full">
+                <span class="w-1.5 h-1.5 rounded-full bg-blue-400"></span>
+                Mode API Laravel (SQLite)
             </span>
             <a
                 id="btn-nav-ke-periode"
@@ -88,6 +88,7 @@
             <div class="flex-1">
                 <div class="font-semibold text-rose-900" id="title-error">Terjadi Kesalahan</div>
                 <div id="text-error" class="text-xs text-rose-700 mt-0.5">Silakan periksa kembali formulir atau coba beberapa saat lagi.</div>
+                <ul id="list-error" class="hidden mt-2 text-xs text-rose-700 list-disc list-inside space-y-1"></ul>
                 <div class="mt-3 flex items-center gap-2" id="wrapper-retry-error">
                     <button
                         type="button"
@@ -106,15 +107,32 @@
             </div>
         </div>
 
-        {{-- Banner Informasi Demo Adapter --}}
-        <div class="p-4 bg-blue-50/70 border border-blue-200 rounded-xl text-xs text-blue-900 flex items-start gap-3">
-            <svg class="w-4 h-4 text-blue-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
-            </svg>
-            <div class="space-y-1">
-                <div class="font-semibold text-blue-950">Adapter Demo Terpisah (UI-K05-08)</div>
-                <p class="text-blue-800/90 leading-relaxed">
-                    Kontrak API backend untuk termin tenaga ahli belum tersedia. Data pada halaman ini disimpan dalam adapter demo terpisah browser dan disimulasikan sesuai aturan ERP F-5. Data bukan data nyata dari modul F-2 dan tidak mengeksekusi pencairan perbankan asli.
+        {{-- Pemilih Mode Sumber Data & Peran Uji --}}
+        <div class="p-4 bg-white border border-slate-200 rounded-xl space-y-3">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="space-y-1.5">
+                    <label for="select-data-mode" class="block text-xs font-semibold text-slate-700">Sumber data</label>
+                    <select id="select-data-mode" class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-blue-500">
+                        <option value="api" selected>Mode API Laravel (SQLite)</option>
+                        <option value="demo">Mode demo (localStorage)</option>
+                    </select>
+                </div>
+                <div id="wrapper-auth-role" class="space-y-1.5">
+                    <label for="select-auth-role" class="block text-xs font-semibold text-slate-700">Peran uji (Bearer token mock)</label>
+                    <select id="select-auth-role" class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-blue-500">
+                        <option value="mock-admin-payroll" selected>mock-admin-payroll &mdash; Admin Payroll</option>
+                        <option value="mock-payroll">mock-payroll &mdash; Petugas Payroll</option>
+                        <option value="mock-pm">mock-pm &mdash; Project Manager</option>
+                        <option value="mock-keuangan">mock-keuangan &mdash; Petugas Keuangan</option>
+                    </select>
+                </div>
+            </div>
+            <div id="banner-info-mode" class="p-3 bg-blue-50/70 border border-blue-200 rounded-lg text-xs text-blue-900 flex items-start gap-2.5">
+                <svg class="w-4 h-4 text-blue-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                </svg>
+                <p id="text-info-mode" class="text-blue-800/90 leading-relaxed">
+                    <strong>Mode API Laravel (SQLite):</strong> Data termin disimpan ke database SQLite melalui endpoint <span class="font-mono">/api/payroll/v1/termin</span> dengan autentikasi simulasi token mock. Termin berstatus <strong>Dibayar</strong> masuk ke perhitungan Rekap Biaya.
                 </p>
             </div>
         </div>
@@ -165,6 +183,7 @@
                         <option value="Draf">Draf</option>
                         <option value="Menunggu Verifikasi PM">Menunggu Verifikasi PM</option>
                         <option value="Disetujui PM">Disetujui PM</option>
+                        <option value="Ditolak">Ditolak</option>
                         <option value="Dibayar">Dibayar</option>
                     </select>
                     <p class="text-[11px] text-slate-400 pt-1">Saring daftar berdasarkan status pembayaran termin.</p>
@@ -194,7 +213,7 @@
             </div>
 
             {{-- Accordion Pengujian Demo --}}
-            <div class="mt-4 pt-3 border-t border-slate-100">
+            <div id="section-panel-uji-demo" class="hidden mt-4 pt-3 border-t border-slate-100">
                 <button
                     id="btn-toggle-panel-uji"
                     type="button"
@@ -295,7 +314,7 @@
                 </svg>
                 <div class="text-left">
                     <div class="text-sm font-semibold text-slate-800">Memuat data termin tenaga ahli…</div>
-                    <div class="text-[11px] text-slate-400">Sinkronisasi data adapter demo bersama</div>
+                    <div id="text-loading-sub" class="text-[11px] text-slate-400">Mengambil data dari API Laravel</div>
                 </div>
             </div>
         </div>
@@ -371,8 +390,8 @@
                 </table>
             </div>
 
-            <div class="px-6 py-3 bg-slate-50/50 border-t border-slate-100 text-xs text-slate-400 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                <span>Data termin masih dalam mode demo dan belum terhubung ke Rekap Biaya.</span>
+            <div class="px-6 py-3 bg-slate-50/50 border-t border-slate-100 text-xs text-slate-500 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <span id="text-catatan-tabel">Data termin tersimpan di database SQLite melalui API Laravel dan termin berstatus Dibayar masuk ke Rekap Biaya.</span>
                 <span class="font-mono">FTR-K05-08 &middot; UI-K05-08</span>
             </div>
         </div>
@@ -513,6 +532,12 @@
                 <form id="form-termin" novalidate class="p-6 space-y-4">
                     <input type="hidden" id="input-form-id" value="">
 
+                    <div id="modal-form-error" class="hidden p-3 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-800 space-y-1" role="alert">
+                        <div id="modal-form-error-title" class="font-semibold text-rose-900">Gagal menyimpan termin</div>
+                        <div id="modal-form-error-text" class="text-rose-700"></div>
+                        <ul id="modal-form-error-list" class="hidden list-disc list-inside text-rose-700 space-y-0.5"></ul>
+                    </div>
+
                     {{-- Pilih Tenaga Ahli --}}
                     <div class="space-y-1.5">
                         <label for="select-form-expert" class="block text-xs font-semibold text-slate-700">
@@ -565,8 +590,8 @@
                         <p id="error-form-nama" class="hidden text-xs text-rose-600 font-medium"></p>
                     </div>
 
-                    {{-- Kontrak & Proyek --}}
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    {{-- Kontrak, ID Proyek & Nama Proyek --}}
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                         <div class="space-y-1.5">
                             <label for="input-form-kontrak" class="block text-xs font-semibold text-slate-700">
                                 Nomor kontrak <span class="text-rose-500">*</span>
@@ -580,6 +605,20 @@
                                 required
                             >
                             <p id="error-form-kontrak" class="hidden text-xs text-rose-600 font-medium"></p>
+                        </div>
+                        <div class="space-y-1.5">
+                            <label for="input-form-project-id" class="block text-xs font-semibold text-slate-700">
+                                ID proyek <span class="text-rose-500">*</span>
+                            </label>
+                            <input
+                                type="text"
+                                id="input-form-project-id"
+                                placeholder="Contoh: PRJ-ERP-2026"
+                                value="PRJ-ERP-2026"
+                                class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm text-slate-800 transition-colors focus:outline-hidden focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-2xs"
+                                required
+                            >
+                            <p id="error-form-project-id" class="hidden text-xs text-rose-600 font-medium"></p>
                         </div>
                         <div class="space-y-1.5">
                             <label for="input-form-proyek" class="block text-xs font-semibold text-slate-700">
@@ -630,8 +669,9 @@
                                 <input
                                     type="number"
                                     id="input-form-nominal"
-                                    min="1000"
-                                    step="1000"
+                                    min="0.01"
+                                    max="9999999999999.99"
+                                    step="0.01"
                                     placeholder="25000000"
                                     class="w-full bg-white border border-slate-300 rounded-lg pl-9 pr-3 py-2 text-sm text-slate-800 font-mono transition-colors focus:outline-hidden focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-2xs"
                                     required
@@ -641,7 +681,7 @@
                         </div>
                     </div>
 
-                    {{-- Tanggal Jatuh Tempo & Tanggal Pembayaran --}}
+                    {{-- Tanggal Jatuh Tempo --}}
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div class="space-y-1.5">
                             <label for="input-form-jatuh-tempo" class="block text-xs font-semibold text-slate-700">
@@ -656,7 +696,7 @@
                             <p id="error-form-jatuh-tempo" class="hidden text-xs text-rose-600 font-medium"></p>
                         </div>
 
-                        <div class="space-y-1.5">
+                        <div id="wrapper-demo-tanggal-bayar" class="hidden space-y-1.5">
                             <label for="input-form-tanggal-bayar" class="block text-xs font-semibold text-slate-700">
                                 Tanggal pembayaran <span class="text-slate-400 font-normal">(opsional)</span>
                             </label>
@@ -669,8 +709,8 @@
                         </div>
                     </div>
 
-                    {{-- Status Termin --}}
-                    <div class="space-y-1.5">
+                    {{-- Status Termin (hanya mode demo; di mode API status dikelola oleh Verifikasi PM & Pembayaran) --}}
+                    <div id="wrapper-demo-status" class="hidden space-y-1.5">
                         <label for="select-form-status" class="block text-xs font-semibold text-slate-700">
                             Status termin <span class="text-rose-500">*</span>
                         </label>
@@ -688,14 +728,16 @@
                     {{-- Deliverable / Catatan --}}
                     <div class="space-y-1.5">
                         <label for="textarea-form-deliverable" class="block text-xs font-semibold text-slate-700">
-                            Deliverable / lingkup pekerjaan
+                            Deliverable / lingkup pekerjaan <span class="text-rose-500">*</span>
                         </label>
                         <textarea
                             id="textarea-form-deliverable"
                             rows="2"
                             placeholder="Tuliskan milestone yang harus diselesaikan untuk pencairan termin ini…"
                             class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm text-slate-800 transition-colors focus:outline-hidden focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-2xs"
+                            required
                         ></textarea>
+                        <p id="error-form-deliverable" class="hidden text-xs text-rose-600 font-medium"></p>
                     </div>
 
                     {{-- Action Footer Form --}}
@@ -725,7 +767,7 @@
 
         {{-- Footer Layar (Sesuai Konvensi ERP F-5) --}}
         <div class="flex items-center justify-between text-xs text-slate-400 pt-2">
-            <span>Seluruh nama, kontrak, dan angka termin adalah data contoh simulasi demo.</span>
+            <span id="text-footer-mode">Mode API Laravel (SQLite) &middot; autentikasi simulasi token mock.</span>
             <span>UI-K05-08</span>
         </div>
 
