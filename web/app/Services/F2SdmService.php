@@ -42,7 +42,8 @@ final class F2SdmService
     private function fetchLiveReference(): array|JsonResponse
     {
         $baseUrl = rtrim((string) config('services.f2.base_url', 'http://localhost:8080'), '/');
-        $url = $baseUrl.'/api/v1/referensi/sdm';
+        $sdmPath = '/'.ltrim((string) config('services.f2.sdm_path', '/api/v1/sdm'), '/');
+        $url = $baseUrl.$sdmPath;
         $token = (string) config('services.f2.token', '');
 
         try {
@@ -100,10 +101,14 @@ final class F2SdmService
 
             $row = [];
             foreach (self::SDM_FIELDS as $field) {
-                if (! isset($item[$field]) || ! is_string($item[$field]) || trim($item[$field]) === '') {
+                $value = $field === 'namaJabatan'
+                    ? ($item['namaJabatan'] ?? $item['jabatan'] ?? null)
+                    : ($item[$field] ?? null);
+
+                if (! is_string($value) || trim($value) === '') {
                     return null;
                 }
-                $row[$field] = $item[$field];
+                $row[$field] = $value;
             }
 
             $normalized[] = $row;
