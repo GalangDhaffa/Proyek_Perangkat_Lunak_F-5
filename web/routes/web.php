@@ -84,3 +84,31 @@ Route::get('/rekap-biaya', function () {
         'selectedPeriodeId' => $selectedPeriodeId,
     ]);
 });
+
+Route::get('/persetujuan-payroll', function () {
+    $periods = Schema::hasTable('payroll_periods')
+        ? PayrollPeriod::orderBy('tanggal_mulai', 'desc')->get()
+        : collect();
+
+    $selectedPeriodeId = request()->query('periodeId');
+
+    return view('persetujuan-payroll', [
+        'periods' => $periods,
+        'selectedPeriodeId' => $selectedPeriodeId,
+    ]);
+});
+
+Route::get('/slip-gaji', function () {
+    $periods = Schema::hasTable('payroll_periods')
+        ? PayrollPeriod::orderBy('tanggal_mulai', 'desc')->get()
+        : collect();
+
+    $selectedPeriodeId = request()->query('periodeId');
+    $selectedEmployeeId = request()->query('employeeId');
+
+    return view('slip-gaji', [
+        'periods' => $periods,
+        'selectedPeriodeId' => $selectedPeriodeId,
+        'selectedEmployeeId' => $selectedEmployeeId,
+    ]);
+});

@@ -187,4 +187,59 @@ class ExampleTest extends TestCase
         $response->assertSee($periodeId);
         $response->assertSee('/aturan-bpjs?periodeId=' . $periodeId);
     }
+
+    /**
+     * Halaman persetujuan payroll dapat diakses dan mengembalikan status 200.
+     */
+    public function test_persetujuan_payroll_page_returns_successful_response(): void
+    {
+        $response = $this->get('/persetujuan-payroll');
+
+        $response->assertStatus(200);
+        $response->assertSee('Persetujuan payroll');
+        $response->assertSee('Lingkungan Uji F-5');
+        $response->assertSee('select-periode');
+        $response->assertSee('select-auth-role');
+        $response->assertSee('mock-payroll');
+        $response->assertSee('mock-approver');
+        $response->assertSee('mock-admin-payroll');
+        $response->assertSee('btn-hitung-payroll');
+        $response->assertSee('btn-ajukan-payroll');
+        $response->assertSee('btn-setujui-payroll');
+        $response->assertSee('btn-tolak-payroll');
+        $response->assertSee('table-riwayat-keputusan');
+    }
+
+    /**
+     * Halaman slip gaji dapat diakses dan mengembalikan status 200.
+     */
+    public function test_slip_gaji_page_returns_successful_response(): void
+    {
+        $response = $this->get('/slip-gaji');
+
+        $response->assertStatus(200);
+        $response->assertSee('Slip gaji');
+        $response->assertSee('Lingkungan Uji F-5');
+        $response->assertSee('select-periode');
+        $response->assertSee('select-auth-role');
+        $response->assertSee('mock-payroll');
+        $response->assertSee('mock-karyawan');
+        $response->assertSee('mock-karyawan-2');
+        $response->assertSee('btn-terbitkan-slip');
+        $response->assertSee('table-slip-gaji');
+    }
+
+    /**
+     * Sidebar memuat tautan persetujuan payroll dan slip gaji serta meneruskan query param.
+     */
+    public function test_sidebar_preserves_query_params_for_persetujuan_and_slip(): void
+    {
+        $periodeId = '01a1193d-2500-7c04-854b-8bf03c711dde';
+        $employeeId = 'EMP-001';
+        $response = $this->get('/persetujuan-payroll?periodeId=' . $periodeId . '&employeeId=' . $employeeId);
+
+        $response->assertStatus(200);
+        $response->assertSee('/persetujuan-payroll?periodeId=' . $periodeId . '&amp;employeeId=' . $employeeId, false);
+        $response->assertSee('/slip-gaji?periodeId=' . $periodeId . '&amp;employeeId=' . $employeeId, false);
+    }
 }

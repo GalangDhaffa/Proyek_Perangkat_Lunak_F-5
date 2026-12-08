@@ -13,7 +13,7 @@
         <div class="flex items-center gap-3">
             <span class="inline-flex items-center gap-1.5 font-semibold text-blue-900">
                 <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
-                Data demo &mdash; bukan data nyata
+                Lingkungan Uji F-5 &middot; Penyimpanan SQLite (Data Fiktif)
             </span>
         </div>
         <div class="flex items-center gap-2 text-slate-500">
@@ -67,6 +67,12 @@
                         </a>
                         <a href="{{ url('/pratinjau-perhitungan' . $navQuery) }}" class="flex items-center px-3 py-2 text-sm rounded-lg transition-colors {{ request()->is('pratinjau-perhitungan*') ? 'text-blue-700 bg-blue-50/80 font-semibold' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900 font-medium' }}">
                             Pratinjau perhitungan
+                        </a>
+                        <a href="{{ url('/persetujuan-payroll' . $navQuery) }}" class="flex items-center px-3 py-2 text-sm rounded-lg transition-colors {{ request()->is('persetujuan-payroll*') ? 'text-blue-700 bg-blue-50/80 font-semibold' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900 font-medium' }}">
+                            Persetujuan payroll
+                        </a>
+                        <a href="{{ url('/slip-gaji' . $navQuery) }}" class="flex items-center px-3 py-2 text-sm rounded-lg transition-colors {{ request()->is('slip-gaji*') ? 'text-blue-700 bg-blue-50/80 font-semibold' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900 font-medium' }}">
+                            Slip gaji
                         </a>
                         <a href="{{ url('/termin-tenaga-ahli' . $periodeOnlyQuery) }}" class="flex items-center px-3 py-2 text-sm rounded-lg transition-colors {{ request()->is('termin-tenaga-ahli*') ? 'text-blue-700 bg-blue-50/80 font-semibold' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900 font-medium' }}">
                             Termin tenaga ahli
