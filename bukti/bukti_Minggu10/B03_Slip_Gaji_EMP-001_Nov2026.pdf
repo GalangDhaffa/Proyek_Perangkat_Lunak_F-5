@@ -1,0 +1,51 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [4 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+4 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R >> >> /Contents 5 0 R >>
+endobj
+5 0 obj
+<< /Length 1128 >>
+stream
+BT /F1 16 Tf 50 760 Td (SLIP GAJI) Tj ET
+BT /F1 11 Tf 50 742 Td (Periode: November 2026) Tj ET
+BT /F1 11 Tf 50 724 Td (Periode ID: 01a1193d-2500-7c07-854b-8bf03c711dde) Tj ET
+BT /F1 11 Tf 50 706 Td (Employee ID: EMP-001) Tj ET
+BT /F1 11 Tf 50 688 Td () Tj ET
+BT /F1 11 Tf 50 670 Td (PENDAPATAN) Tj ET
+BT /F1 11 Tf 50 652 Td (Gaji pokok: Rp 6.000.000,00) Tj ET
+BT /F1 11 Tf 50 634 Td (Bonus \(termasuk dalam total pendapatan\): Rp 500.000,00) Tj ET
+BT /F1 11 Tf 50 616 Td (pendapatan - Tunjangan: Rp 300.000,00) Tj ET
+BT /F1 11 Tf 50 598 Td (potongan - Potongan: Rp 100.000,00) Tj ET
+BT /F1 11 Tf 50 580 Td (Total komponen pendapatan: Rp 300.000,00) Tj ET
+BT /F1 11 Tf 50 562 Td (Total pendapatan: Rp 6.800.000,00) Tj ET
+BT /F1 11 Tf 50 544 Td () Tj ET
+BT /F1 11 Tf 50 526 Td (POTONGAN) Tj ET
+BT /F1 11 Tf 50 508 Td (BPJS karyawan: Rp 60.000,00) Tj ET
+BT /F1 11 Tf 50 490 Td (Total potongan komponen: Rp 100.000,00) Tj ET
+BT /F1 11 Tf 50 472 Td (Gaji bersih: Rp 6.640.000,00) Tj ET
+BT /F1 11 Tf 50 454 Td () Tj ET
+BT /F1 11 Tf 50 436 Td (KONTRIBUSI PERUSAHAAN) Tj ET
+BT /F1 11 Tf 50 418 Td (BPJS perusahaan: Rp 240.000,00) Tj ET
+endstream
+endobj
+xref
+0 6
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000212 00000 n 
+0000000338 00000 n 
+trailer
+<< /Size 6 /Root 1 0 R >>
+startxref
+1517
+%%EOF
