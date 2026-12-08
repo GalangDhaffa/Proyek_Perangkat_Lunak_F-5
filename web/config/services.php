@@ -46,11 +46,13 @@ return [
         'auth_mode' => env('F1_AUTH_MODE', 'mock'),
         'base_url' => env('F1_BASE_URL', 'http://localhost:4100'),
         'verify_path' => env('F1_VERIFY_PATH', '/api/v1/auth/me'),
+        'verify_method' => env('F1_VERIFY_METHOD', 'post'),
     ],
 
     'f2' => [
         'sdm_mode' => env('F2_SDM_MODE', 'mock'),
         'base_url' => env('F2_BASE_URL', 'http://localhost:8080'),
+        'sdm_path' => env('F2_SDM_PATH', '/api/v1/sdm'),
         'token' => env('F2_TOKEN', ''),
     ],
 
