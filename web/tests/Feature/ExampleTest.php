@@ -158,4 +158,33 @@ class ExampleTest extends TestCase
         $response->assertStatus(200);
         $response->assertSee('/termin-tenaga-ahli');
     }
+
+    /**
+     * Halaman aturan BPJS dapat diakses dan mengembalikan status 200.
+     */
+    public function test_aturan_bpjs_page_returns_successful_response(): void
+    {
+        $response = $this->get('/aturan-bpjs');
+
+        $response->assertStatus(200);
+        $response->assertSee('Aturan BPJS');
+        $response->assertSee('select-auth-role');
+        $response->assertSee('mock-admin-payroll');
+        $response->assertSee('mock-payroll');
+        $response->assertSee('rules-list-grid');
+        $response->assertSee('table-riwayat-bpjs');
+    }
+
+    /**
+     * Halaman aturan BPJS dan sidebar meneruskan query param periodeId.
+     */
+    public function test_aturan_bpjs_page_and_sidebar_preserve_periode_id(): void
+    {
+        $periodeId = '01a1193d-2500-7c04-854b-8bf03c711dde';
+        $response = $this->get('/aturan-bpjs?periodeId=' . $periodeId);
+
+        $response->assertStatus(200);
+        $response->assertSee($periodeId);
+        $response->assertSee('/aturan-bpjs?periodeId=' . $periodeId);
+    }
 }

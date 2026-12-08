@@ -36,6 +36,14 @@ Route::get('/komponen-gaji', function () {
     ]);
 });
 
+Route::get('/aturan-bpjs', function () {
+    $selectedPeriodeId = request()->query('periodeId');
+
+    return view('aturan-bpjs', [
+        'selectedPeriodeId' => $selectedPeriodeId,
+    ]);
+});
+
 Route::get('/pratinjau-perhitungan', function () {
     $periods = Schema::hasTable('payroll_periods')
         ? PayrollPeriod::orderBy('tanggal_mulai', 'desc')->get()
