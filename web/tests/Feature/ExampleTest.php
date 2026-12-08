@@ -127,7 +127,15 @@ class ExampleTest extends TestCase
         $response->assertSee('select-periode');
         $response->assertSee('select-filter-status');
         $response->assertSee('btn-buka-tambah-termin');
+        $response->assertSee('select-data-mode');
+        $response->assertSee('Mode API Laravel (SQLite)');
         $response->assertSee('Mode demo');
+        $response->assertSee('select-auth-role');
+        $response->assertSee('mock-admin-payroll');
+        $response->assertSee('mock-payroll');
+        $response->assertSee('mock-pm');
+        $response->assertSee('mock-keuangan');
+        $response->assertSee('Rekap Biaya');
     }
 
     /**
