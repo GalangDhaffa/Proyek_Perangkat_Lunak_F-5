@@ -698,3 +698,24 @@ Batas:
 - Pemilihan periode pembayaran termin masih implementasi sementara hingga Q-12 disepakati.
 - Tes memakai database SQLite yang dikelola test suite; migrasi database lokal/tim belum dijalankan pada pekerjaan ini.
 ```
+
+```text
+Tanggal dan jam: 8 Desember 2026, WIB
+Branch: feat/bpjs-ui (dari main terbaru, tanpa commit/push)
+Pekerjaan: UI Aturan BPJS (FTR-K05-03 / /aturan-bpjs)
+Perubahan dan file terkait:
+- web/routes/web.php: mendaftarkan route GET /aturan-bpjs (meneruskan query parameter periodeId).
+- web/resources/views/components/layouts/app.blade.php: menambahkan menu sidebar "Aturan BPJS" dengan ?periodeId=.
+- web/resources/views/aturan-bpjs.blade.php & web/resources/js/aturan-bpjs.js & web/resources/js/app.js:
+  (1) Pemilih peran uji (mock-admin-payroll dan mock-payroll) untuk autentikasi Bearer simulasi.
+  (2) Kartu form edit aturan BPJS dari GET /api/payroll/v1/bpjs dengan tarif porsi karyawan/perusahaan, dasar upah, batas atas upah, checkbox aktif, dan tombol simpan ke PUT /api/payroll/v1/bpjs/{id} (mengirim hanya tarifKaryawan dan tarifPerusahaan sesuai kontrak controller; dasar/batas upah dan status aktif disimpan lokal sebagai preferensi tampilan).
+  (3) Tabel riwayat perubahan tarif dari GET /api/payroll/v1/bpjs/riwayat lengkap dengan state loading, kosong, sukses, dan error.
+- web/tests/Feature/ExampleTest.php: menambahkan uji akses 200 OK /aturan-bpjs dan retensi query parameter ?periodeId= pada halaman serta tautan sidebar.
+Pemeriksaan aktual:
+- cd web && npm run build -> berhasil.
+- cd web && php artisan test --no-ansi -> 124 tes (123 lulus, 1 dilewati, 672 assertions).
+Batas:
+- Tidak mengubah controller API, model, migration, atau web/routes/api.php.
+- Field dasar upah, batas atas upah, dan status aktif belum didukung di backend PUT /api/payroll/v1/bpjs/{id} sehingga hanya disimpan lokal pada browser.
+- Uji browser interaktif langsung terhadap server lokal belum dijalankan pada sesi ini.
+```
