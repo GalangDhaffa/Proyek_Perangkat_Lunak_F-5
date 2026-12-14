@@ -9,8 +9,11 @@
 <body class="h-full flex flex-col font-sans text-slate-800 antialiased selection:bg-blue-500 selection:text-white">
 
     {{-- Top Bar: Penanda Mode Demo --}}
-    <header class="bg-blue-50/70 border-b border-blue-100/80 text-xs px-6 py-2 flex flex-wrap items-center justify-between gap-3 shrink-0">
-        <div class="flex items-center gap-3">
+    <header class="bg-blue-50/70 border-b border-blue-100/80 text-xs px-4 md:px-6 py-2 flex flex-wrap items-center justify-between gap-3 shrink-0">
+        <div class="flex items-center gap-2.5">
+            <button type="button" id="btn-mobile-menu" class="md:hidden inline-flex items-center justify-center p-1.5 rounded-lg text-blue-900 hover:bg-blue-100 focus:outline-none" aria-label="Buka menu navigasi" aria-expanded="false">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+            </button>
             <span class="inline-flex items-center gap-1.5 font-semibold text-blue-900">
                 <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
                 Lingkungan Uji F-5 &middot; Penyimpanan SQLite (Data Fiktif)
@@ -22,10 +25,13 @@
     </header>
 
     {{-- App Container --}}
-    <div class="flex flex-1 overflow-hidden">
+    <div class="flex flex-1 overflow-hidden relative">
+
+        {{-- Backdrop Mobile --}}
+        <div id="mobile-sidebar-backdrop" class="fixed inset-0 bg-slate-900/40 z-30 hidden md:hidden" aria-hidden="true"></div>
 
         {{-- Sidebar (Sesuai Figma Anaheim Nimbus) --}}
-        <aside class="w-64 bg-white border-r border-slate-200/90 flex flex-col justify-between shrink-0">
+        <aside id="app-sidebar" class="fixed inset-y-0 left-0 z-40 w-64 bg-white border-r border-slate-200/90 flex flex-col justify-between shrink-0 -translate-x-full transition-transform duration-200 ease-in-out md:static md:translate-x-0">
             <div>
                 {{-- Brand Header --}}
                 <div class="p-6 border-b border-slate-100">
@@ -92,7 +98,7 @@
 
         {{-- Main Content Area --}}
         <main class="flex-1 overflow-y-auto flex flex-col justify-between">
-            <div class="p-8 max-w-6xl mx-auto w-full">
+            <div class="p-4 sm:p-6 md:p-8 max-w-6xl mx-auto w-full">
                 {{-- Breadcrumb --}}
                 <div class="text-xs text-slate-500 mb-3 flex items-center gap-1.5 font-medium">
                     <span>Payroll &amp; pembayaran</span>
@@ -101,7 +107,7 @@
                 </div>
 
                 {{-- Page Header --}}
-                <div class="flex items-start justify-between mb-8">
+                <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4 mb-6 md:mb-8">
                     <div>
                         <h1 class="text-2xl font-bold text-slate-900 tracking-tight">{{ $pageTitle ?? 'Rekap biaya' }}</h1>
                         <p class="text-sm text-slate-500 mt-1">{{ $pageSubtitle ?? 'Tinjau biaya payroll dan pembayaran tenaga ahli per periode.' }}</p>
@@ -118,13 +124,33 @@
             </div>
 
             {{-- Footer --}}
-            <footer class="mt-auto border-t border-slate-200/80 bg-white/60 px-8 py-3 text-xs text-slate-400 flex items-center justify-between">
+            <footer class="mt-auto border-t border-slate-200/80 bg-white/60 px-4 md:px-8 py-3 text-xs text-slate-400 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-1">
                 <div>Kelompok 5 &middot; Kelas F</div>
                 <div>Seluruh nama, tanggal, dan angka adalah data contoh.</div>
             </footer>
         </main>
     </div>
 
+    <script>
+        (() => {
+            const btn = document.getElementById('btn-mobile-menu');
+            const sidebar = document.getElementById('app-sidebar');
+            const backdrop = document.getElementById('mobile-sidebar-backdrop');
+            if (!btn || !sidebar || !backdrop) return;
+
+            const toggleMenu = (open) => {
+                sidebar.classList.toggle('-translate-x-full', !open);
+                backdrop.classList.toggle('hidden', !open);
+                btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+            };
+
+            btn.addEventListener('click', () => {
+                const isClosed = sidebar.classList.contains('-translate-x-full');
+                toggleMenu(isClosed);
+            });
+            backdrop.addEventListener('click', () => toggleMenu(false));
+        })();
+    </script>
     @stack('scripts')
 </body>
 </html>

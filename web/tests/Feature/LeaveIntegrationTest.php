@@ -319,13 +319,25 @@ class LeaveIntegrationTest extends TestCase
             $this->markTestSkipped('Layanan F-4 tidak aktif pada http://localhost:3000.');
         }
 
+        // Seed F-4 v1.3.1 untuk EMP-001 berada di Oktober 2026 (2026-10-20 s.d. 2026-10-22)
+        $octoberPeriodId = '01a1193d-2500-7c06-854b-8bf03c711dde';
+        PayrollPeriod::create([
+            'id' => $octoberPeriodId,
+            'uuid' => $octoberPeriodId,
+            'nama_periode' => 'Oktober 2026',
+            'tanggal_mulai' => '2026-10-01',
+            'tanggal_akhir' => '2026-10-31',
+            'tanggal_pembayaran' => '2026-11-01',
+            'status' => 'Draf',
+        ]);
+
         // Jangan gunakan Http::fake di sini; lakukan pemanggilan langsung ke F-4
         $response = $this->withToken('mock-payroll')
-            ->getJson("/api/payroll/v1/periode/{$this->validPeriodId}/cuti?employeeId=EMP-001");
+            ->getJson("/api/payroll/v1/periode/{$octoberPeriodId}/cuti?employeeId=EMP-001");
 
         $response->assertStatus(200)
             ->assertJson([
-                'periodeId' => $this->validPeriodId,
+                'periodeId' => $octoberPeriodId,
                 'employeeId' => 'EMP-001',
                 'totalCuti' => 1,
                 'totalHariCuti' => 3,
@@ -336,7 +348,7 @@ class LeaveIntegrationTest extends TestCase
         $this->assertEquals('ANNUAL', $items[0]['leaveType']);
         $this->assertEquals('APPROVED', $items[0]['status']);
         $this->assertTrue($items[0]['paid']);
-        $this->assertEquals('2026-11-16', $items[0]['startDate']);
-        $this->assertEquals('2026-11-18', $items[0]['endDate']);
+        $this->assertEquals('2026-10-20', $items[0]['startDate']);
+        $this->assertEquals('2026-10-22', $items[0]['endDate']);
     }
 }

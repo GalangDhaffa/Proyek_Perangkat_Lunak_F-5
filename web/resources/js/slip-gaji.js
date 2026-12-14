@@ -68,6 +68,11 @@ export function initSlipGaji() {
         return selectPeriode?.value || 'semua';
     }
 
+    function canManageSlips() {
+        const token = getToken();
+        return token === 'mock-payroll' || token === 'mock-admin-payroll';
+    }
+
     function hideAlerts() {
         if (alertSukses) {
             alertSukses.classList.add('hidden');
@@ -203,6 +208,13 @@ export function initSlipGaji() {
 
     function renderSlips(slips) {
         if (stateLoading) stateLoading.classList.add('hidden');
+        const hasManageAccess = canManageSlips();
+        if (btnTerbitkan) {
+            btnTerbitkan.classList.toggle('hidden', !hasManageAccess);
+        }
+        if (!hasManageAccess) {
+            closeCorrectionPanel();
+        }
         const selectedPeriode = getSelectedPeriodeId();
         const filtered = (Array.isArray(slips) ? slips : []).filter((slip) => {
             if (!selectedPeriode || selectedPeriode === 'semua') return true;
@@ -227,7 +239,7 @@ export function initSlipGaji() {
         if (!tbodySlip) return;
         tbodySlip.innerHTML = filtered.map((slip) => {
             const namaPeriode = slip.snapshot?.namaPeriode || slip.periodeId || '-';
-            const gajiBersih = formatRupiah(slip.snapshot?.gajiBersih ?? 0);
+            const gajiBersih = formatRupiah(slip.snapshot?.totalGajiBersih ?? slip.snapshot?.gajiBersih ?? 0);
             const alasan = slip.alasanKoreksi ? escapeHtml(slip.alasanKoreksi) : '<span class="text-slate-400 italic">&mdash;</span>';
 
             return `
@@ -245,6 +257,7 @@ export function initSlipGaji() {
                     <td class="px-6 py-3.5 whitespace-nowrap font-semibold text-slate-900 text-xs">${escapeHtml(gajiBersih)}</td>
                     <td class="px-6 py-3.5 text-xs text-slate-600 max-w-xs">${alasan}</td>
                     <td class="px-6 py-3.5 whitespace-nowrap text-right space-x-2">
+                        ${hasManageAccess ? `
                         <button
                             type="button"
                             class="btn-koreksi-slip inline-flex items-center px-2.5 py-1.5 text-xs font-semibold text-amber-700 bg-amber-50 border border-amber-200 rounded-lg hover:bg-amber-100 transition-colors"
@@ -254,6 +267,7 @@ export function initSlipGaji() {
                         >
                             Terbitkan Ulang
                         </button>
+                        ` : ''}
                         <button
                             type="button"
                             class="btn-unduh-pdf inline-flex items-center px-2.5 py-1.5 text-xs font-semibold text-blue-700 bg-blue-50 border border-blue-200 rounded-lg hover:bg-blue-100 transition-colors"
