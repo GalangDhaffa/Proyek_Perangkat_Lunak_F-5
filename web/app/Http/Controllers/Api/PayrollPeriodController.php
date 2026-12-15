@@ -23,6 +23,7 @@ class PayrollPeriodController extends Controller
     private const ALLOWED_READ_ROLES = [
         'petugas_payroll',
         'admin_payroll',
+        'approver_payroll',
         'manajemen',
         'petugas_keuangan',
         'layanan_e2',
