@@ -113,6 +113,17 @@ export function initPersetujuanPayroll() {
         return selectPeriode?.value || '';
     }
 
+    function updateActionButtonsByRole() {
+        const token = getToken();
+        const canCalculateOrSubmit = token === 'mock-payroll' || token === 'mock-admin-payroll';
+        const canApproveOrReject = token === 'mock-approver' || token === 'mock-admin-payroll';
+
+        if (btnHitung) btnHitung.style.display = canCalculateOrSubmit ? '' : 'none';
+        if (btnAjukan) btnAjukan.style.display = canCalculateOrSubmit ? '' : 'none';
+        if (btnSetujui) btnSetujui.style.display = canApproveOrReject ? '' : 'none';
+        if (btnTolak) btnTolak.style.display = canApproveOrReject ? '' : 'none';
+    }
+
     function hideAlerts() {
         if (alertSukses) {
             alertSukses.classList.add('hidden');
@@ -419,6 +430,7 @@ export function initPersetujuanPayroll() {
     btnCloseAlertError?.addEventListener('click', hideAlerts);
     btnRefresh?.addEventListener('click', () => {
         hideAlerts();
+        updateActionButtonsByRole();
         loadPeriodAndHistory();
     });
     selectPeriode?.addEventListener('change', () => {
@@ -428,6 +440,7 @@ export function initPersetujuanPayroll() {
     });
     selectAuthRole?.addEventListener('change', () => {
         hideAlerts();
+        updateActionButtonsByRole();
         loadPeriodAndHistory();
     });
 
