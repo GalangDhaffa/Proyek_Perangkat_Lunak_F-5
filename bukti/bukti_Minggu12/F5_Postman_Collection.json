@@ -1,0 +1,540 @@
+{
+  "info": {
+    "_postman_id": "f5-minggu11-payroll-collection",
+    "name": "ERP F-5 Payroll - Koleksi Uji Minggu 11 (OpenAPI v0.3/v0.4)",
+    "description": "Koleksi Postman resmi Kelompok 5 Kelas F (F-5) merujuk OpenAPI v0.3/v0.4 dan 9 Fitur Minimum (FTR-K05-01 s.d. FTR-K05-09). Menggunakan token simulasi (mock-*) tanpa kredensial asli.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:8001",
+      "type": "string"
+    },
+    {
+      "key": "periodeId",
+      "value": "01a1193d-2500-7c04-854b-8bf03c711dde",
+      "type": "string"
+    },
+    {
+      "key": "slipId",
+      "value": "7132dd71-3217-4c8d-891b-f04c02212327",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Integrasi Lintas Layanan (F-1, F-2, F-4)",
+      "item": [
+        {
+          "name": "Referensi SDM (F-1 -> F-5 -> F-2) [200 OK]",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer mock-payroll"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/payroll/v1/referensi-sdm",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "payroll",
+                "v1",
+                "referensi-sdm"
+              ]
+            },
+            "description": "FTR-K05-01: Mengambil daftar SDM dari F-2 v1.0.0 (GET /api/v1/sdm)."
+          },
+          "response": []
+        },
+        {
+          "name": "Daftar Periode Payroll [200 OK]",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer mock-payroll"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/payroll/v1/periode",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "payroll",
+                "v1",
+                "periode"
+              ]
+            },
+            "description": "FTR-K05-01: Daftar periode payroll tersimpan."
+          },
+          "response": []
+        },
+        {
+          "name": "Cuti Disetujui F-4 (EMP-001) [200 OK]",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer mock-payroll"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/payroll/v1/periode/{{periodeId}}/cuti?employeeId=EMP-001",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "payroll",
+                "v1",
+                "periode",
+                "{{periodeId}}",
+                "cuti"
+              ],
+              "query": [
+                {
+                  "key": "employeeId",
+                  "value": "EMP-001"
+                }
+              ]
+            },
+            "description": "FTR-K05-01 / API-K04-07: Mengambil cuti APPROVED EMP-001 pada periode Oktober 2026."
+          },
+          "response": []
+        },
+        {
+          "name": "Cuti F-4 Karyawan Tidak Ditemukan [404]",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer mock-payroll"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/payroll/v1/periode/{{periodeId}}/cuti?employeeId=EMP-999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "payroll",
+                "v1",
+                "periode",
+                "{{periodeId}}",
+                "cuti"
+              ],
+              "query": [
+                {
+                  "key": "employeeId",
+                  "value": "EMP-999"
+                }
+              ]
+            },
+            "description": "Uji negatif F-4: EMP-999 mengembalikan 404 EMPLOYEE_NOT_FOUND."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "2. Slip Gaji PDF & Hak Akses (FTR-K05-06/07)",
+      "item": [
+        {
+          "name": "Daftar Slip (Petugas Payroll) [200 OK]",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer mock-payroll"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/payroll/v1/slip",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "payroll",
+                "v1",
+                "slip"
+              ]
+            },
+            "description": "FTR-K05-06: Mengembalikan daftar slip dengan snapshot.totalGajiBersih."
+          },
+          "response": []
+        },
+        {
+          "name": "Daftar Slip (Karyawan EMP-001) [200 OK]",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer mock-karyawan"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/payroll/v1/slip",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "payroll",
+                "v1",
+                "slip"
+              ]
+            },
+            "description": "FTR-K05-07: Karyawan EMP-001 hanya melihat slip miliknya sendiri."
+          },
+          "response": []
+        },
+        {
+          "name": "Daftar Slip (Karyawan EMP-002 - Isolasi) [200 Empty]",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer mock-karyawan-2"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/payroll/v1/slip",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "payroll",
+                "v1",
+                "slip"
+              ]
+            },
+            "description": "Uji isolasi data: EMP-002 tidak melihat slip milik EMP-001."
+          },
+          "response": []
+        },
+        {
+          "name": "Terbitkan Slip oleh Karyawan (Ditolak) [403 Forbidden]",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer mock-karyawan"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/payroll/v1/periode/{{periodeId}}/slip/terbit",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "payroll",
+                "v1",
+                "periode",
+                "{{periodeId}}",
+                "slip",
+                "terbit"
+              ]
+            },
+            "description": "Uji hak akses negatif: peran karyawan ditolak 403 FORBIDDEN."
+          },
+          "response": []
+        },
+        {
+          "name": "Unduh PDF Slip (EMP-001) [200 PDF]",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer mock-karyawan"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/payroll/v1/slip/{{slipId}}/pdf",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "payroll",
+                "v1",
+                "slip",
+                "{{slipId}}",
+                "pdf"
+              ]
+            },
+            "description": "FTR-K05-07: Mengunduh berkas PDF slip gaji milik sendiri."
+          },
+          "response": []
+        },
+        {
+          "name": "Unduh PDF Slip Orang Lain (EMP-002) [403 Forbidden]",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer mock-karyawan-2"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/payroll/v1/slip/{{slipId}}/pdf",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "payroll",
+                "v1",
+                "slip",
+                "{{slipId}}",
+                "pdf"
+              ]
+            },
+            "description": "Uji hak akses negatif: EMP-002 ditolak 403 saat mengunduh slip EMP-001."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "3. BPJS & Termin Tenaga Ahli (FTR-K05-03/08)",
+      "item": [
+        {
+          "name": "Daftar Aturan Tarif BPJS [200 OK]",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer mock-payroll"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/payroll/v1/bpjs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "payroll",
+                "v1",
+                "bpjs"
+              ]
+            },
+            "description": "FTR-K05-03: Menampilkan aturan aktif BPJS Kesehatan & JHT."
+          },
+          "response": []
+        },
+        {
+          "name": "Daftar Termin Tenaga Ahli [200 OK]",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer mock-payroll"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/payroll/v1/termin?periodeId={{periodeId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "payroll",
+                "v1",
+                "termin"
+              ],
+              "query": [
+                {
+                  "key": "periodeId",
+                  "value": "{{periodeId}}"
+                }
+              ]
+            },
+            "description": "FTR-K05-08: Menampilkan daftar termin tenaga ahli beserta status Dibayar/Belum Dibayar."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "4. Rekap Biaya untuk E-2 (API-K05-01 / FTR-K05-09)",
+      "item": [
+        {
+          "name": "Rekap Biaya Periode Valid [200 OK]",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer mock-e2"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/payroll/v1/rekap-biaya?periodeId={{periodeId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "payroll",
+                "v1",
+                "rekap-biaya"
+              ],
+              "query": [
+                {
+                  "key": "periodeId",
+                  "value": "{{periodeId}}"
+                }
+              ]
+            },
+            "description": "API-K05-01: Mengembalikan agregat biaya periode dengan totalBiaya: null (kesepakatan Q-17)."
+          },
+          "response": []
+        },
+        {
+          "name": "Rekap Biaya Tanpa Token [401 Unauthorized]",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/payroll/v1/rekap-biaya?periodeId={{periodeId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "payroll",
+                "v1",
+                "rekap-biaya"
+              ],
+              "query": [
+                {
+                  "key": "periodeId",
+                  "value": "{{periodeId}}"
+                }
+              ]
+            },
+            "description": "Uji kontrak 401 UNAUTHORIZED tanpa header Authorization."
+          },
+          "response": []
+        },
+        {
+          "name": "Rekap Biaya UUID Tidak Dikenal [404 Not Found]",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer mock-e2"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/payroll/v1/rekap-biaya?periodeId=01a1193d-2500-7c04-854b-8bf03c711000",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "payroll",
+                "v1",
+                "rekap-biaya"
+              ],
+              "query": [
+                {
+                  "key": "periodeId",
+                  "value": "01a1193d-2500-7c04-854b-8bf03c711000"
+                }
+              ]
+            },
+            "description": "Uji kontrak 404 PERIODE_NOT_FOUND saat UUID periode tidak ditemukan."
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}
