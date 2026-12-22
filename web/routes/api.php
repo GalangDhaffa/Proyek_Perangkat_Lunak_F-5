@@ -55,4 +55,7 @@ Route::prefix('payroll/v1')->group(function () {
 
     // Integrasi Cuti F-4 (API-K05-06 / FTR-K05-01)
     Route::get('/periode/{periodeId}/cuti', [PayrollPeriodController::class, 'getLeaveStatus']);
+
+    // Integrasi Presensi F-3 (FTR-K05-01)
+    Route::get('/periode/{periodeId}/presensi', [PayrollPeriodController::class, 'getAttendanceRecap']);
 });

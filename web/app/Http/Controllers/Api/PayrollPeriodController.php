@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\PayrollPeriod;
 use App\Services\F4LeaveService;
+use App\Services\F3AttendanceService;
 use App\Services\PayrollAuditLogger;
 use App\Services\PayrollMockAuthenticator;
 use Carbon\Carbon;
@@ -15,6 +16,39 @@ use Illuminate\Support\Str;
 
 class PayrollPeriodController extends Controller
 {
+
+    public function getAttendanceRecap(Request $request, string $periodeId, F3AttendanceService $f3Service)
+    {
+        $period = PayrollPeriod::find($periodeId);
+        if (! $period) {
+            return response()->json([
+                'code' => 'PERIODE_NOT_FOUND',
+                'message' => 'Periode payroll tidak ditemukan.',
+                'details' => [],
+            ], 404);
+        }
+
+        $month = $period->tanggal_mulai?->format('Y-m') ?? now()->format('Y-m');
+        $employeeId = $request->query('employeeId') ?? $request->query('employee_id');
+        $result = $f3Service->getAttendanceRecap($month, $employeeId, $request->bearerToken());
+
+        if (! $result['ok']) {
+            return response()->json([
+                'code' => $result['code'],
+                'message' => $result['message'],
+                'details' => [],
+            ], $result['status'] >= 400 ? $result['status'] : 503);
+        }
+
+        return response()->json([
+            'status' => 'success',
+            'periodeId' => $period->id,
+            'namaPeriode' => $period->nama_periode,
+            'sumber' => 'F-3',
+            'data' => $result['data'],
+        ], 200);
+    }
+
     public function __construct(
         private readonly PayrollMockAuthenticator $authenticator,
         private readonly PayrollAuditLogger $auditLogger,
