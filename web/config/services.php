@@ -45,7 +45,7 @@ return [
     'f1' => [
         'auth_mode' => env('F1_AUTH_MODE', 'mock'),
         'base_url' => env('F1_BASE_URL', 'http://localhost:4100'),
-        'verify_path' => env('F1_VERIFY_PATH', '/api/v1/auth/me'),
+        'verify_path' => env('F1_VERIFY_PATH', '/api/v1/auth/verify-token'),
         'verify_method' => env('F1_VERIFY_METHOD', 'post'),
     ],
 
@@ -54,6 +54,13 @@ return [
         'base_url' => env('F2_BASE_URL', 'http://localhost:8080'),
         'sdm_path' => env('F2_SDM_PATH', '/api/v1/sdm'),
         'token' => env('F2_TOKEN', ''),
+    ],
+
+    'f3' => [
+        'base_url' => env('F3_BASE_URL', 'http://127.0.0.1:8084'),
+        'token' => env('F3_TOKEN', 'mock-payroll'),
+        'timeout' => (int) env('F3_TIMEOUT', 5),
+        'connect_timeout' => (int) env('F3_CONNECT_TIMEOUT', 3),
     ],
 
 ];
