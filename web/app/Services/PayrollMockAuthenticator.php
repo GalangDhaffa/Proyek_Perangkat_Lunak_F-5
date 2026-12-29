@@ -17,8 +17,8 @@ final class PayrollMockAuthenticator
         'mock-approver' => ['test-payroll-approver-001', 'Akun Uji Approver Payroll', 'approver_payroll'],
         'mock-pm' => ['test-pm-001', 'Akun Uji Project Manager', 'pm'],
         'mock-project-manager' => ['test-pm-001', 'Akun Uji Project Manager', 'pm'],
-        'mock-karyawan' => ['test-employee-001', 'Akun Uji Karyawan', 'karyawan', 'EMP-001'],
-        'mock-karyawan-2' => ['test-employee-002', 'Akun Uji Karyawan 2', 'karyawan', 'EMP-002'],
+        'mock-karyawan' => ['test-employee-001', 'Akun Uji Karyawan', 'karyawan', '01929b4a-5f10-7a22-9d44-3c8f1b2e7a92'],
+        'mock-karyawan-2' => ['test-employee-002', 'Akun Uji Karyawan 2', 'karyawan', '01a1193d-2500-7a65-bdb4-5eae1e03177b'],
         'mock-tenaga-ahli' => ['test-expert-001', 'Akun Uji Tenaga Ahli', 'tenaga_ahli'],
     ];
 
@@ -33,6 +33,12 @@ final class PayrollMockAuthenticator
 
         $mode = config('services.f1.auth_mode', 'mock');
         $identity = self::IDENTITIES[$token] ?? null;
+
+        if ($identity !== null && $token === 'mock-karyawan') {
+            $identity[3] = (string) env('MOCK_EMPLOYEE_ID_1', '01929b4a-5f10-7a22-9d44-3c8f1b2e7a92');
+        } elseif ($identity !== null && $token === 'mock-karyawan-2') {
+            $identity[3] = (string) env('MOCK_EMPLOYEE_ID_2', '01a1193d-2500-7a65-bdb4-5eae1e03177b');
+        }
 
         if ($mode === 'mock' || ($mode === 'hybrid' && $identity !== null)) {
             return $identity === null ? $this->unauthorized() : new PayrollActor(...$identity);
