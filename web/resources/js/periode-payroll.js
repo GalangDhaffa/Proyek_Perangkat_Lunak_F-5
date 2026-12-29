@@ -4,12 +4,27 @@
  * Integrasi penuh dengan REST API Laravel dan SQLite Database.
  */
 
+import {
+    DEFAULT_F2_TEST_EMPLOYEE_ID,
+    fetchSdmReference,
+    formatSdmDatalistText,
+    isValidEmployeeId,
+} from './sdm-reference.js';
+import {
+    applyRoleBannerState,
+    getPeriodePermissions,
+    setElementVisible,
+} from './role-permissions.js';
+
 export function initPeriodePayroll() {
     const root = document.getElementById('periode-payroll-app');
     if (!root) return;
 
     // ── Elemen DOM ──────────────────────────────────────────────────────────
-    const btnTambah        = document.getElementById('btn-tambah-periode');
+    const selectAuthRole     = document.getElementById('select-auth-role');
+    const bannerRoleInfo     = document.getElementById('banner-role-info');
+    const textRoleInfo       = document.getElementById('text-role-info');
+    const btnTambah          = document.getElementById('btn-tambah-periode');
     const btnNavKomponenGaji = document.getElementById('btn-nav-komponen-gaji');
     const selectPeriode    = document.getElementById('select-periode');
     const wrapperPicker    = document.getElementById('wrapper-picker-periode');
@@ -41,9 +56,12 @@ export function initPeriodePayroll() {
     const alertError       = document.getElementById('alert-error');
     const textError        = document.getElementById('text-error');
 
-    // ── Elemen Integrasi Cuti F-4 ────────────────────────────────────────────
+    // ── Elemen Integrasi Cuti F-4 & Referensi SDM F-2 ────────────────────────
     const sectionCuti        = document.getElementById('section-cuti');
+    const cutiReadonlyNotice = document.getElementById('cuti-readonly-notice');
     const inputEmployeeId    = document.getElementById('input-employee-id');
+    const listEmployeeId     = document.getElementById('list-employee-id');
+    const infoSdmReferensi   = document.getElementById('info-sdm-referensi');
     const btnAmbilCuti       = document.getElementById('btn-ambil-cuti');
     const textTombolCuti     = document.getElementById('text-tombol-cuti');
     const iconCutiSpinner    = document.getElementById('icon-cuti-spinner');
@@ -64,8 +82,65 @@ export function initPeriodePayroll() {
     let originalValues = { mulai: '', akhir: '', pembayaran: '' };
     let isSaving = false;
 
-    // Token default petugas payroll untuk demo
-    const AUTH_TOKEN = 'mock-payroll';
+    // Token aktif petugas payroll dari atribut halaman / dropdown peran uji
+    const VALID_ROLE_TOKENS = [
+        'mock-payroll',
+        'mock-admin-payroll',
+        'mock-approver',
+        'mock-manajemen',
+        'mock-keuangan',
+    ];
+    const DEFAULT_AUTH_TOKEN = root.dataset.apiToken || 'mock-payroll';
+    const initialTokenParam = (new URLSearchParams(window.location.search)).get('token');
+    if (selectAuthRole && initialTokenParam && VALID_ROLE_TOKENS.includes(initialTokenParam)) {
+        selectAuthRole.value = initialTokenParam;
+    }
+
+    function getActiveToken() {
+        return selectAuthRole ? selectAuthRole.value : DEFAULT_AUTH_TOKEN;
+    }
+
+    function getPeriodeUiPermissions() {
+        return getPeriodePermissions(getActiveToken());
+    }
+
+    function applyPeriodeRoleUiState() {
+        const perms = getPeriodeUiPermissions();
+        const roleLabels = {
+            petugas_payroll: 'Petugas Payroll',
+            admin_payroll: 'Admin Payroll',
+            approver_payroll: 'Approver Payroll',
+            manajemen: 'Manajemen',
+            petugas_keuangan: 'Petugas Keuangan',
+        };
+        const label = roleLabels[perms.role] || 'Petugas Payroll';
+
+        if (!perms.canWrite && mode !== 'view') {
+            mode = 'view';
+        }
+
+        if (perms.isReadOnly || !perms.canWrite) {
+            applyRoleBannerState(bannerRoleInfo, textRoleInfo, {
+                isReadOnly: true,
+                html: `<strong>Mode baca-saja untuk peran ini (${label}):</strong> Hanya dapat melihat periode tersimpan. Tombol Periode baru, Ubah periode, Simpan, dan Tarik data cuti F-4 disembunyikan sesuai izin backend.`,
+            });
+        } else {
+            applyRoleBannerState(bannerRoleInfo, textRoleInfo, {
+                isReadOnly: false,
+                html: `<strong>Akses kelola periode &amp; cuti F-4 (${label}):</strong> Dapat melihat, menambah, mengubah periode draf, serta mengambil data cuti F-4.`,
+            });
+        }
+
+        if (inputEmployeeId) {
+            inputEmployeeId.disabled = !perms.canFetchLeave;
+            inputEmployeeId.classList.toggle('bg-slate-50', !perms.canFetchLeave);
+            inputEmployeeId.classList.toggle('bg-white', perms.canFetchLeave);
+            inputEmployeeId.classList.toggle('text-slate-500', !perms.canFetchLeave);
+            inputEmployeeId.classList.toggle('cursor-not-allowed', !perms.canFetchLeave);
+        }
+        setElementVisible(btnAmbilCuti, perms.canFetchLeave, 'inline-flex');
+        setElementVisible(cutiReadonlyNotice, !perms.canFetchLeave, 'block');
+    }
 
     // ── Helper Normalisasi & Format ──────────────────────────────────────────
 
@@ -245,14 +320,20 @@ export function initPeriodePayroll() {
     function updateView() {
         clearErrors();
 
+        const perms = getPeriodeUiPermissions();
+        if (!perms.canWrite && mode !== 'view') {
+            mode = 'view';
+        }
+        applyPeriodeRoleUiState();
+
         const current = getSelectedPeriod();
 
         if (mode === 'view') {
             breadcrumbTitle.textContent = 'Periode payroll';
             pageTitle.textContent = 'Periode payroll';
             pageSubtitle.textContent = 'Kelola periode dan siapkan data sebelum menghitung gaji.';
-            setDisplay(btnTambah, 'inline-flex');
-            setDisplay(btnNavKomponenGaji, 'inline-flex');
+            setElementVisible(btnTambah, perms.canWrite, 'inline-flex');
+            setElementVisible(btnNavKomponenGaji, perms.canWrite, 'inline-flex');
             setDisplay(wrapperPicker, 'block');
 
             if (current) {
@@ -293,7 +374,7 @@ export function initPeriodePayroll() {
 
             setDisplay(btnBatal, 'none');
             setDisplay(btnSimpan, 'none');
-            setDisplay(btnUbah, 'inline-flex');
+            setElementVisible(btnUbah, perms.canWrite, 'inline-flex');
 
             // Readonly state
             [inputMulai, inputAkhir, inputPembayaran].forEach(inp => {
@@ -382,7 +463,7 @@ export function initPeriodePayroll() {
         try {
             const res = await fetch('/api/payroll/v1/periode', {
                 headers: {
-                    'Authorization': `Bearer ${AUTH_TOKEN}`,
+                    'Authorization': `Bearer ${getActiveToken()}`,
                     'Accept': 'application/json',
                 },
             });
@@ -424,7 +505,7 @@ export function initPeriodePayroll() {
 
     // 1. Klik "Periode baru"
     btnTambah.addEventListener('click', () => {
-        if (isSaving) return;
+        if (isSaving || !getPeriodeUiPermissions().canWrite) return;
         setDisplay(alertSukses, 'none');
         setDisplay(alertError, 'none');
         clearLeaveResults();
@@ -490,6 +571,10 @@ export function initPeriodePayroll() {
             return;
         }
 
+        if (!getPeriodeUiPermissions().canWrite) {
+            return;
+        }
+
         // Mulai request ke backend
         isSaving = true;
         btnSimpan.disabled = true;
@@ -513,7 +598,7 @@ export function initPeriodePayroll() {
                 method,
                 headers: {
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${AUTH_TOKEN}`,
+                    'Authorization': `Bearer ${getActiveToken()}`,
                     'Accept': 'application/json',
                 },
                 body: JSON.stringify(payload),
@@ -594,10 +679,58 @@ export function initPeriodePayroll() {
         }
     }
 
+    async function loadSdmEmployeeDatalist() {
+        if (!listEmployeeId) return;
+
+        const perms = getPeriodeUiPermissions();
+        if (!perms.canReadSdm) {
+            listEmployeeId.innerHTML = '';
+            if (infoSdmReferensi) {
+                infoSdmReferensi.className = 'text-[11px] text-amber-700 font-medium';
+                infoSdmReferensi.textContent = 'Daftar referensi SDM (/referensi-sdm) hanya tersedia bagi Petugas Payroll, Admin Payroll, dan Approver Payroll.';
+            }
+            return;
+        }
+
+        if (infoSdmReferensi) {
+            infoSdmReferensi.className = 'text-[11px] text-slate-500';
+            infoSdmReferensi.textContent = 'Memuat daftar referensi karyawan dari /api/payroll/v1/referensi-sdm…';
+        }
+
+        const result = await fetchSdmReference({ token: getActiveToken() });
+        listEmployeeId.innerHTML = '';
+
+        if (!result.ok) {
+            if (infoSdmReferensi) {
+                infoSdmReferensi.className = 'text-[11px] text-rose-600 font-medium';
+                infoSdmReferensi.textContent = `Gagal memuat daftar SDM (/referensi-sdm · ${result.code}${result.status ? ` HTTP ${result.status}` : ''}): ${result.message} Anda tetap dapat mengetik UUID karyawan secara manual.`;
+            }
+            return;
+        }
+
+        result.items.forEach(item => {
+            const option = document.createElement('option');
+            option.value = item.employeeId;
+            option.textContent = formatSdmDatalistText(item);
+            listEmployeeId.appendChild(option);
+        });
+
+        if (infoSdmReferensi) {
+            if (result.source === 'seed_mock') {
+                infoSdmReferensi.className = 'text-[11px] text-amber-700 font-medium';
+                infoSdmReferensi.textContent = `Sumber daftar karyawan masih simulasi (seed_mock, ${result.items.length} karyawan), bukan server F-2 live. Anda tetap dapat memilih atau mengetik UUID F-2 secara manual.`;
+            } else {
+                infoSdmReferensi.className = 'text-[11px] text-emerald-700 font-medium';
+                infoSdmReferensi.textContent = `Daftar karyawan F-2 live dimuat (${result.items.length} karyawan). Anda juga dapat mengetik UUID karyawan lain secara manual.`;
+            }
+        }
+    }
+
     let isLoadingCuti = false;
 
     async function ambilDataCuti() {
         if (isLoadingCuti) return;
+        if (!getPeriodeUiPermissions().canFetchLeave) return;
         clearLeaveResults();
 
         const current = getSelectedPeriod();
@@ -615,7 +748,13 @@ export function initPeriodePayroll() {
 
         const empId = inputEmployeeId ? inputEmployeeId.value.trim() : '';
         if (!empId) {
-            textCutiError.textContent = 'ID Karyawan wajib diisi (contoh: EMP-001).';
+            textCutiError.textContent = `ID Karyawan wajib diisi (contoh: ${DEFAULT_F2_TEST_EMPLOYEE_ID}).`;
+            setDisplay(alertCutiError, 'flex');
+            if (inputEmployeeId) inputEmployeeId.focus();
+            return;
+        }
+        if (!isValidEmployeeId(empId)) {
+            textCutiError.textContent = `Format ID Karyawan tidak valid. Gunakan huruf, angka, dan tanda hubung maksimal 64 karakter (contoh: ${DEFAULT_F2_TEST_EMPLOYEE_ID}).`;
             setDisplay(alertCutiError, 'flex');
             if (inputEmployeeId) inputEmployeeId.focus();
             return;
@@ -632,7 +771,7 @@ export function initPeriodePayroll() {
         try {
             const res = await fetch(url, {
                 headers: {
-                    'Authorization': `Bearer ${AUTH_TOKEN}`,
+                    'Authorization': `Bearer ${getActiveToken()}`,
                     'Accept': 'application/json',
                 },
             });
@@ -771,9 +910,21 @@ export function initPeriodePayroll() {
         selectedId = periods[0].id;
     }
 
+    if (selectAuthRole) {
+        selectAuthRole.addEventListener('change', () => {
+            clearLeaveResults();
+            setDisplay(alertSukses, 'none');
+            setDisplay(alertError, 'none');
+            updateView();
+            fetchPeriodsFromApi();
+            loadSdmEmployeeDatalist();
+        });
+    }
+
     syncSelectOptions();
     updateView();
     fetchPeriodsFromApi();
+    loadSdmEmployeeDatalist();
 }
 
 // Jalankan saat DOM siap

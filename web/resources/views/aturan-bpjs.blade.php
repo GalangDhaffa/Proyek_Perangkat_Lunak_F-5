@@ -97,11 +97,13 @@
                         class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors cursor-pointer shadow-2xs"
                     >
                         <option value="mock-admin-payroll" selected>mock-admin-payroll &mdash; Admin Payroll (Baca &amp; Ubah)</option>
-                        <option value="mock-payroll">mock-payroll &mdash; Petugas Payroll (Hanya Baca / Uji 403)</option>
+                        <option value="mock-payroll">mock-payroll &mdash; Petugas Payroll (Mode Baca-Saja)</option>
+                        <option value="mock-manajemen">mock-manajemen &mdash; Manajemen (Mode Baca-Saja)</option>
+                        <option value="mock-keuangan">mock-keuangan &mdash; Petugas Keuangan (Mode Baca-Saja)</option>
                     </select>
                 </div>
-                <div class="p-3 bg-blue-50/70 border border-blue-200 rounded-lg text-xs text-blue-900 flex items-start gap-2.5 md:mt-5">
-                    <svg class="w-4 h-4 text-blue-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <div id="banner-role-info" class="p-3 bg-blue-50/70 border border-blue-200 rounded-lg text-xs text-blue-900 flex items-start gap-2.5 md:mt-5">
+                    <svg class="w-4 h-4 text-current shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
                     </svg>
                     <p id="text-role-info" class="text-blue-800/90 leading-relaxed">

@@ -215,7 +215,7 @@ class PayrollApprovalAndSlipApiTest extends TestCase
     public function test_approved_period_issues_slips_and_pdf_with_expected_content_type(): void
     {
         $period = $this->createPeriod('Disetujui');
-        $this->createComponent($period);
+        $this->createComponent($period, '01929b4a-5f10-7a22-9d44-3c8f1b2e7a92');
 
         $this->withToken('mock-admin-payroll')
             ->postJson($this->periodPath($period, 'slip/terbit'))
@@ -257,7 +257,7 @@ class PayrollApprovalAndSlipApiTest extends TestCase
     public function test_employee_slip_list_is_scoped_and_other_employee_detail_and_pdf_are_forbidden(): void
     {
         $period = $this->createPeriod('Disetujui');
-        $this->createComponent($period, 'EMP-001');
+        $this->createComponent($period, '01929b4a-5f10-7a22-9d44-3c8f1b2e7a92');
         $this->createComponent($period, 'EMP-002');
 
         $this->withToken('mock-admin-payroll')
@@ -265,14 +265,14 @@ class PayrollApprovalAndSlipApiTest extends TestCase
             ->assertCreated()
             ->assertJsonPath('total', 2);
 
-        $ownSlip = PayrollSlip::query()->where('employee_id', 'EMP-001')->firstOrFail();
+        $ownSlip = PayrollSlip::query()->where('employee_id', '01929b4a-5f10-7a22-9d44-3c8f1b2e7a92')->firstOrFail();
         $otherSlip = PayrollSlip::query()->where('employee_id', 'EMP-002')->firstOrFail();
 
         $this->withToken('mock-karyawan')
             ->getJson('/api/payroll/v1/slip')
             ->assertOk()
             ->assertJsonPath('total', 1)
-            ->assertJsonPath('data.0.employeeId', 'EMP-001');
+            ->assertJsonPath('data.0.employeeId', '01929b4a-5f10-7a22-9d44-3c8f1b2e7a92');
 
         $this->withToken('mock-karyawan')
             ->getJson('/api/payroll/v1/slip/'.$ownSlip->id)

@@ -25,6 +25,8 @@ class ExampleTest extends TestCase
         $response = $this->get('/rekap-biaya');
 
         $response->assertStatus(200);
+        $response->assertSee('API Backend');
+        $response->assertDontSee('Data demo');
     }
 
     /**
@@ -87,36 +89,41 @@ class ExampleTest extends TestCase
     }
 
     /**
-     * Memastikan pelabelan EMP-001 adalah "Referensi demo cuti F-4" tanpa klaim referensi F-2,
-     * serta placeholder jabatan dan departemen adalah "Belum tersedia".
+     * Memastikan dropdown awal Komponen Gaji & Pratinjau tidak menanam pilihan statis EMP-001
+     * melainkan menunggu data /api/payroll/v1/referensi-sdm, dan placeholder jabatan/departemen "Belum tersedia".
      */
     public function test_emp_001_label_and_placeholders(): void
     {
         $komponen = $this->get('/komponen-gaji');
         $komponen->assertStatus(200);
-        $komponen->assertSee('Referensi demo cuti F-4');
+        $komponen->assertSee('Memuat daftar karyawan');
+        $komponen->assertSee('Belum tersedia');
+        $komponen->assertDontSee('EMP-001 &mdash; Referensi demo cuti F-4', false);
         $komponen->assertDontSee('Referensi F-2 / Seed Cuti F-4');
-        $komponen->assertDontSee('Contoh F-2');
 
         $pratinjau = $this->get('/pratinjau-perhitungan');
         $pratinjau->assertStatus(200);
-        $pratinjau->assertSee('Referensi demo cuti F-4');
-        $pratinjau->assertDontSee('Referensi F-2 / Seed Cuti F-4');
+        $pratinjau->assertSee('Memuat daftar karyawan');
         $pratinjau->assertSee('Belum tersedia');
+        $pratinjau->assertDontSee('EMP-001 &mdash; Referensi demo cuti F-4', false);
+        $pratinjau->assertDontSee('Referensi F-2 / Seed Cuti F-4');
     }
 
     /**
-     * Halaman periode payroll mendukung retensi query param periodeId.
+     * Halaman periode payroll mendukung retensi query param periodeId serta default UUID F-2 Dwi Saputra dan datalist.
      */
     public function test_periode_payroll_page_with_periode_id(): void
     {
         $response = $this->get('/periode-payroll?periodeId=01a1193d-2500-7c04-854b-8bf03c711dde');
         $response->assertStatus(200);
         $response->assertSee('01a1193d-2500-7c04-854b-8bf03c711dde');
+        $response->assertSee('01929b4a-5f10-7a22-9d44-3c8f1b2e7a92');
+        $response->assertSee('(UUID F-2, contoh: Dwi Saputra)');
+        $response->assertSee('list-employee-id');
     }
 
     /**
-     * Halaman termin tenaga ahli dapat diakses dan mengembalikan status 200 (Mode demo).
+     * Halaman termin tenaga ahli hanya menyediakan Mode API Laravel (SQLite) tanpa opsi mode demo localStorage.
      */
     public function test_termin_tenaga_ahli_page_returns_successful_response(): void
     {
@@ -129,7 +136,7 @@ class ExampleTest extends TestCase
         $response->assertSee('btn-buka-tambah-termin');
         $response->assertSee('select-data-mode');
         $response->assertSee('Mode API Laravel (SQLite)');
-        $response->assertSee('Mode demo');
+        $response->assertDontSee('Mode demo (localStorage)');
         $response->assertSee('select-auth-role');
         $response->assertSee('mock-admin-payroll');
         $response->assertSee('mock-payroll');

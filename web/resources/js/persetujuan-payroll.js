@@ -3,7 +3,14 @@
  * Mendukung FTR-K05-05: Hitung, Ajukan, Setujui/Tolak, dan Riwayat Keputusan.
  */
 
+import {
+    applyRoleBannerState,
+    getPersetujuanPermissions,
+    setElementVisible,
+} from './role-permissions.js';
+
 const REQUEST_TIMEOUT_MS = 10000;
+const VALID_ROLE_TOKENS = ['mock-payroll', 'mock-approver', 'mock-admin-payroll', 'mock-manajemen'];
 
 function formatRupiah(amount) {
     if (amount === null || amount === undefined || !Number.isFinite(Number(amount))) {
@@ -58,6 +65,8 @@ export function initPersetujuanPayroll() {
 
     const selectPeriode = document.getElementById('select-periode');
     const selectAuthRole = document.getElementById('select-auth-role');
+    const bannerRoleInfo = document.getElementById('banner-role-info');
+    const textRoleInfo = document.getElementById('text-role-info');
     const badgeStatusPeriode = document.getElementById('badge-status-periode');
     const textPeriodeRingkasan = document.getElementById('text-periode-ringkasan');
 
@@ -77,6 +86,7 @@ export function initPersetujuanPayroll() {
 
     const textareaCatatan = document.getElementById('textarea-catatan-keputusan');
     const errorCatatan = document.getElementById('error-catatan-keputusan');
+    const wrapperAksiKeputusan = document.getElementById('wrapper-aksi-keputusan');
 
     const btnRefresh = document.getElementById('btn-refresh-persetujuan');
     const btnHitung = document.getElementById('btn-hitung-payroll');
@@ -105,6 +115,11 @@ export function initPersetujuanPayroll() {
         periods = [];
     }
 
+    const tokenParam = new URLSearchParams(window.location.search).get('token');
+    if (selectAuthRole && tokenParam && VALID_ROLE_TOKENS.includes(tokenParam)) {
+        selectAuthRole.value = tokenParam;
+    }
+
     function getToken() {
         return selectAuthRole?.value || 'mock-payroll';
     }
@@ -115,13 +130,43 @@ export function initPersetujuanPayroll() {
 
     function updateActionButtonsByRole() {
         const token = getToken();
-        const canCalculateOrSubmit = token === 'mock-payroll' || token === 'mock-admin-payroll';
-        const canApproveOrReject = token === 'mock-approver' || token === 'mock-admin-payroll';
+        const perms = getPersetujuanPermissions(token);
 
-        if (btnHitung) btnHitung.style.display = canCalculateOrSubmit ? '' : 'none';
-        if (btnAjukan) btnAjukan.style.display = canCalculateOrSubmit ? '' : 'none';
-        if (btnSetujui) btnSetujui.style.display = canApproveOrReject ? '' : 'none';
-        if (btnTolak) btnTolak.style.display = canApproveOrReject ? '' : 'none';
+        setElementVisible(btnHitung, perms.canCalculateOrSubmit, 'inline-flex');
+        setElementVisible(btnAjukan, perms.canCalculateOrSubmit, 'inline-flex');
+        setElementVisible(btnSetujui, perms.canApproveOrReject, 'inline-flex');
+        setElementVisible(btnTolak, perms.canApproveOrReject, 'inline-flex');
+        setElementVisible(wrapperAksiKeputusan, perms.canCalculateOrSubmit || perms.canApproveOrReject, 'flex');
+
+        if (textareaCatatan) {
+            textareaCatatan.disabled = !perms.canApproveOrReject;
+            textareaCatatan.classList.toggle('bg-slate-50', !perms.canApproveOrReject);
+            textareaCatatan.classList.toggle('text-slate-500', !perms.canApproveOrReject);
+            textareaCatatan.classList.toggle('cursor-not-allowed', !perms.canApproveOrReject);
+            textareaCatatan.classList.toggle('bg-white', perms.canApproveOrReject);
+        }
+
+        if (perms.isReadOnly) {
+            applyRoleBannerState(bannerRoleInfo, textRoleInfo, {
+                isReadOnly: true,
+                html: `<strong>Mode baca-saja untuk peran ini:</strong> Peran <strong>${escapeHtml(token)}</strong> hanya dapat melihat status periode dan riwayat keputusan. Seluruh tombol aksi (Hitung, Ajukan, Tolak, Setujui) disembunyikan dan catatan keputusan dinonaktifkan.`,
+            });
+        } else if (perms.canCalculateOrSubmit && perms.canApproveOrReject) {
+            applyRoleBannerState(bannerRoleInfo, textRoleInfo, {
+                isReadOnly: false,
+                html: `Peran <strong>${escapeHtml(token)}</strong> (Admin Payroll) memiliki akses penuh untuk menghitung, mengajukan, menyetujui, atau menolak periode payroll.`,
+            });
+        } else if (perms.canCalculateOrSubmit) {
+            applyRoleBannerState(bannerRoleInfo, textRoleInfo, {
+                isReadOnly: false,
+                html: `Peran <strong>${escapeHtml(token)}</strong> (Petugas Payroll) hanya menampilkan tombol <strong>Hitung</strong> &amp; <strong>Ajukan</strong>. Aksi Tolak dan Setujui disembunyikan (khusus Approver / Admin Payroll).`,
+            });
+        } else {
+            applyRoleBannerState(bannerRoleInfo, textRoleInfo, {
+                isReadOnly: false,
+                html: `Peran <strong>${escapeHtml(token)}</strong> (Approver Payroll) hanya menampilkan tombol <strong>Tolak</strong> &amp; <strong>Setujui</strong>. Aksi Hitung dan Ajukan disembunyikan (khusus Petugas / Admin Payroll).`,
+            });
+        }
     }
 
     function hideAlerts() {
@@ -344,7 +389,7 @@ export function initPersetujuanPayroll() {
 
     async function handleCalculate() {
         const periodeId = getSelectedPeriodeId();
-        if (!periodeId || isBusy) return;
+        if (!periodeId || isBusy || !getPersetujuanPermissions(getToken()).canCalculateOrSubmit) return;
         hideAlerts();
         setBusy(true);
 
@@ -370,7 +415,7 @@ export function initPersetujuanPayroll() {
 
     async function handleSubmit() {
         const periodeId = getSelectedPeriodeId();
-        if (!periodeId || isBusy) return;
+        if (!periodeId || isBusy || !getPersetujuanPermissions(getToken()).canCalculateOrSubmit) return;
         hideAlerts();
         setBusy(true);
 
@@ -389,7 +434,7 @@ export function initPersetujuanPayroll() {
 
     async function handleDecision(keputusan) {
         const periodeId = getSelectedPeriodeId();
-        if (!periodeId || isBusy) return;
+        if (!periodeId || isBusy || !getPersetujuanPermissions(getToken()).canApproveOrReject) return;
         hideAlerts();
 
         const catatan = (textareaCatatan?.value || '').trim();
@@ -450,6 +495,7 @@ export function initPersetujuanPayroll() {
     btnTolak?.addEventListener('click', () => handleDecision('Tolak'));
 
     // Initial render from Blade data, then sync via API
+    updateActionButtonsByRole();
     const initialId = getSelectedPeriodeId();
     const initialPeriod = periods.find((p) => String(p.uuid || p.id).toLowerCase() === initialId.toLowerCase());
     renderPeriodStatus(initialId, initialPeriod?.status || 'Draf', initialPeriod?.nama_periode || null);

@@ -27,7 +27,7 @@ Route::get('/komponen-gaji', function () {
         : collect();
 
     $selectedPeriodeId = request()->query('periodeId');
-    $selectedEmployeeId = request()->query('employeeId', 'EMP-001');
+    $selectedEmployeeId = request()->query('employeeId', '');
 
     return view('komponen-gaji', [
         'periods' => $periods,
@@ -50,7 +50,7 @@ Route::get('/pratinjau-perhitungan', function () {
         : collect();
 
     $selectedPeriodeId = request()->query('periodeId');
-    $selectedEmployeeId = request()->query('employeeId', 'EMP-001');
+    $selectedEmployeeId = request()->query('employeeId', '');
 
     return view('pratinjau-perhitungan', [
         'periods' => $periods,

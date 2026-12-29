@@ -114,16 +114,16 @@
                     <label for="select-data-mode" class="block text-xs font-semibold text-slate-700">Sumber data</label>
                     <select id="select-data-mode" class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-blue-500">
                         <option value="api" selected>Mode API Laravel (SQLite)</option>
-                        <option value="demo">Mode demo (localStorage)</option>
                     </select>
                 </div>
                 <div id="wrapper-auth-role" class="space-y-1.5">
                     <label for="select-auth-role" class="block text-xs font-semibold text-slate-700">Peran uji (Bearer token mock)</label>
                     <select id="select-auth-role" class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-blue-500">
-                        <option value="mock-admin-payroll" selected>mock-admin-payroll &mdash; Admin Payroll</option>
-                        <option value="mock-payroll">mock-payroll &mdash; Petugas Payroll</option>
-                        <option value="mock-pm">mock-pm &mdash; Project Manager</option>
-                        <option value="mock-keuangan">mock-keuangan &mdash; Petugas Keuangan</option>
+                        <option value="mock-admin-payroll" selected>mock-admin-payroll &mdash; Admin Payroll (Semua aksi termin)</option>
+                        <option value="mock-payroll">mock-payroll &mdash; Petugas Payroll (Tambah &amp; ubah draf)</option>
+                        <option value="mock-pm">mock-pm &mdash; Project Manager (Tambah/ubah &amp; verifikasi PM)</option>
+                        <option value="mock-keuangan">mock-keuangan &mdash; Petugas Keuangan (Baca &amp; tandai dibayar)</option>
+                        <option value="mock-tenaga-ahli">mock-tenaga-ahli &mdash; Tenaga Ahli (Milik sendiri: draf &amp; ajukan)</option>
                     </select>
                 </div>
             </div>

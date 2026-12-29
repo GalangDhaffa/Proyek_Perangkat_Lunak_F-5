@@ -6,6 +6,19 @@
  * pengguna memilih mode demo secara eksplisit.
  */
 
+import {
+    applySdmDirectoryToSelect,
+    classifySdmSourceLabel,
+    FALLBACK_EMPLOYEE_ID,
+    fetchSdmReference,
+    isValidEmployeeId,
+} from './sdm-reference.js';
+import {
+    applyRoleBannerState,
+    getKomponenPermissions,
+    setElementVisible,
+} from './role-permissions.js';
+
 export const MAX_NOMINAL = 9999999999999.99;
 export const SUMMARY_UNAVAILABLE_SYMBOL = '—';
 export const SUMMARY_INVALID_MESSAGE = 'Perbaiki input terlebih dahulu';
@@ -378,6 +391,10 @@ export function initKomponenGaji() {
 
     // ── Elemen DOM ──────────────────────────────────────────────────────────
     const selectDataMode         = document.getElementById('select-data-mode');
+    const wrapperAuthRole        = document.getElementById('wrapper-auth-role');
+    const selectAuthRole         = document.getElementById('select-auth-role');
+    const bannerRoleInfo         = document.getElementById('banner-role-info');
+    const textRoleInfo           = document.getElementById('text-role-info');
     const badgeApiMode           = document.getElementById('badge-api-mode');
     const selectPeriode          = document.getElementById('select-periode');
     const selectKaryawan         = document.getElementById('select-karyawan');
@@ -389,6 +406,7 @@ export function initKomponenGaji() {
     const textKaryawanSumber     = document.getElementById('text-karyawan-sumber');
     const textKaryawanDept       = document.getElementById('text-karyawan-departemen');
     const textKaryawanJabatan    = document.getElementById('text-karyawan-jabatan');
+    const bannerSdmStatus        = document.getElementById('banner-sdm-status');
 
     // Alerts
     const alertSukses            = document.getElementById('alert-sukses');
@@ -455,16 +473,104 @@ export function initKomponenGaji() {
     const stateCache = new Map();
     const apiStateCache = new Map();
     const apiVersions = new Map();
+    let sdmEmployees = new Map();
+    let sdmSource = null;
     let isSaving = false;
     let forceShowAllErrors = false;
 
-    const initialMode = new URLSearchParams(window.location.search).get('mode') === 'demo' ? 'demo' : 'api';
+    const VALID_ROLE_TOKENS = [
+        'mock-payroll',
+        'mock-admin-payroll',
+        'mock-approver',
+        'mock-manajemen',
+        'mock-keuangan',
+    ];
+    const urlParams = new URLSearchParams(window.location.search);
+    const initialMode = urlParams.get('mode') === 'demo' ? 'demo' : 'api';
     if (selectDataMode) {
         selectDataMode.value = initialMode;
+    }
+    const tokenParam = urlParams.get('token');
+    if (selectAuthRole && tokenParam && VALID_ROLE_TOKENS.includes(tokenParam)) {
+        selectAuthRole.value = tokenParam;
     }
 
     function isApiMode() {
         return !selectDataMode || selectDataMode.value === 'api';
+    }
+
+    function getActiveToken() {
+        return selectAuthRole ? selectAuthRole.value : (root.dataset.apiToken || 'mock-payroll');
+    }
+
+    function getKomponenUiPermissions() {
+        return getKomponenPermissions(getActiveToken());
+    }
+
+    function applyKomponenRoleUiState() {
+        const api = isApiMode();
+        const perms = getKomponenUiPermissions();
+        const canWriteUi = !api || perms.canWrite;
+
+        setElementVisible(wrapperAuthRole, api, 'block');
+        setElementVisible(btnTambahBaris, canWriteUi, 'inline-flex');
+        setElementVisible(btnSimpanKomponen, canWriteUi, 'inline-flex');
+        setElementVisible(btnResetForm, canWriteUi, 'inline-flex');
+        setElementVisible(btnNavKePratinjau, canWriteUi, 'inline-flex');
+        if (btnIsiTemplate) {
+            setElementVisible(btnIsiTemplate, !api && canWriteUi, 'inline-flex');
+        }
+
+        [inputGajiPokok, inputBonus, inputBpjsKaryawan, inputBpjsPerusahaan].forEach(inp => {
+            if (!inp) return;
+            inp.disabled = !canWriteUi;
+            inp.classList.toggle('bg-slate-50', !canWriteUi);
+            inp.classList.toggle('text-slate-500', !canWriteUi);
+            inp.classList.toggle('cursor-not-allowed', !canWriteUi);
+        });
+
+        if (tbodyKomponen) {
+            tbodyKomponen.querySelectorAll('tr').forEach(row => {
+                row.querySelectorAll('input, select').forEach(ctrl => {
+                    ctrl.disabled = !canWriteUi;
+                    if (ctrl.type !== 'checkbox') {
+                        ctrl.classList.toggle('bg-slate-50', !canWriteUi);
+                        ctrl.classList.toggle('cursor-not-allowed', !canWriteUi);
+                    }
+                });
+                const btnHapus = row.querySelector('.btn-row-hapus');
+                setElementVisible(btnHapus, canWriteUi, 'inline-flex');
+            });
+        }
+
+        if (!api) {
+            applyRoleBannerState(bannerRoleInfo, textRoleInfo, {
+                isReadOnly: true,
+                html: '<strong>Mode demo lokal:</strong> Data komponen disimpan hanya di <span class="font-mono">localStorage</span> browser dan tidak dikirim ke API backend.',
+            });
+            return;
+        }
+
+        const roleLabels = {
+            petugas_payroll: 'Petugas Payroll',
+            admin_payroll: 'Admin Payroll',
+            approver_payroll: 'Approver Payroll',
+            manajemen: 'Manajemen',
+            petugas_keuangan: 'Petugas Keuangan',
+        };
+        const label = roleLabels[perms.role] || 'Petugas Payroll';
+
+        if (!perms.canWrite) {
+            applyRoleBannerState(bannerRoleInfo, textRoleInfo, {
+                isReadOnly: true,
+                html: `<strong>Mode baca-saja untuk peran ini (${label}):</strong> Tombol Tambah baris, Reset, Simpan komponen, dan Hapus disembunyikan karena pengelolaan komponen gaji (<span class="font-mono">GET/PUT .../komponen</span>) hanya tersedia untuk Petugas Payroll atau Admin Payroll.`,
+            });
+        } else {
+            applyRoleBannerState(bannerRoleInfo, textRoleInfo, {
+                isReadOnly: false,
+                html: `<strong>Akses kelola komponen gaji (${label}):</strong> Dapat memuat dan menyimpan komponen gaji melalui API Laravel (token simulasi, data demo localStorage hanya dipakai pada Mode demo lokal).`,
+            });
+        }
     }
 
     function show(el, flex = false) {
@@ -489,6 +595,7 @@ export function initKomponenGaji() {
         if (btnTogglePanelUji) btnTogglePanelUji.classList.toggle('hidden', isApiMode());
         if (panelPengujian && isApiMode()) panelPengujian.classList.add('hidden');
         if (btnIsiTemplate) btnIsiTemplate.classList.toggle('hidden', isApiMode());
+        applyKomponenRoleUiState();
     }
 
     function emptyComponentData(employeeId) {
@@ -525,7 +632,7 @@ export function initKomponenGaji() {
                 signal: options.signal || controller.signal,
                 headers: {
                     Accept: 'application/json',
-                    Authorization: `Bearer ${root.dataset.apiToken || ''}`,
+                    Authorization: `Bearer ${getActiveToken()}`,
                     ...(options.body ? { 'Content-Type': 'application/json' } : {}),
                     ...options.headers,
                 },
@@ -744,14 +851,60 @@ export function initKomponenGaji() {
         }
     }
 
-    const selectedEmployeeIdFromAttr = root.dataset.selectedEmployeeId;
-    if (selectedEmployeeIdFromAttr && selectKaryawan) {
-        const empMatch = Array.from(selectKaryawan.options).find(
-            opt => opt.value.toLowerCase() === selectedEmployeeIdFromAttr.toLowerCase()
+    const selectedEmployeeIdFromAttr = root.dataset.selectedEmployeeId || new URLSearchParams(window.location.search).get('employeeId') || '';
+
+    function populateDemoEmployeeOptions(preferredId = '') {
+        if (!selectKaryawan) return;
+        selectKaryawan.innerHTML = '';
+        DEMO_EMPLOYEES.forEach(emp => {
+            const opt = document.createElement('option');
+            opt.value = emp.id;
+            opt.textContent = emp.id === 'EMP-001'
+                ? 'EMP-001 — Referensi demo cuti F-4'
+                : `${emp.id} — ${emp.sumber}`;
+            selectKaryawan.appendChild(opt);
+        });
+        const match = Array.from(selectKaryawan.options).find(
+            opt => opt.value.toLowerCase() === String(preferredId || '').toLowerCase()
         );
-        if (empMatch) {
-            selectKaryawan.value = empMatch.value;
+        selectKaryawan.value = match ? match.value : 'EMP-001';
+        if (bannerSdmStatus) {
+            hide(bannerSdmStatus);
+            bannerSdmStatus.textContent = '';
         }
+    }
+
+    async function loadSdmDirectory(preferredId = '') {
+        if (!selectKaryawan) return;
+        const perms = getKomponenUiPermissions();
+        if (!perms.canReadSdm) {
+            sdmEmployees = new Map();
+            sdmSource = null;
+            if (selectKaryawan.options.length === 0) {
+                const opt = document.createElement('option');
+                opt.value = preferredId || FALLBACK_EMPLOYEE_ID;
+                opt.textContent = `${opt.value} — Mode baca-saja`;
+                selectKaryawan.appendChild(opt);
+            }
+            if (bannerSdmStatus) {
+                bannerSdmStatus.className = 'p-3 bg-amber-50/80 border border-amber-200 rounded-lg text-xs text-amber-900';
+                bannerSdmStatus.textContent = 'Daftar referensi SDM (/referensi-sdm) hanya tersedia untuk Petugas Payroll, Admin Payroll, atau Approver Payroll.';
+                show(bannerSdmStatus);
+            }
+            updateEmployeeMeta(selectKaryawan.value);
+            return;
+        }
+        if (textKaryawanSumber) textKaryawanSumber.textContent = 'Memuat referensi SDM…';
+        const result = await fetchSdmReference({ token: getActiveToken() });
+        const applied = applySdmDirectoryToSelect({
+            selectEl: selectKaryawan,
+            bannerEl: bannerSdmStatus,
+            result,
+            preferredEmployeeId: preferredId,
+        });
+        sdmEmployees = applied.employeeMap;
+        sdmSource = applied.source;
+        updateEmployeeMeta(selectKaryawan.value);
     }
 
     function updateNavigationLinks() {
@@ -856,6 +1009,18 @@ export function initKomponenGaji() {
     }
 
     function updateEmployeeMeta(employeeId) {
+        if (isApiMode()) {
+            const sdmItem = sdmEmployees.get(employeeId);
+            if (textKaryawanSumber) {
+                textKaryawanSumber.textContent = sdmSource
+                    ? classifySdmSourceLabel(sdmSource)
+                    : 'Memuat referensi SDM…';
+            }
+            if (textKaryawanDept) textKaryawanDept.textContent = 'Belum tersedia';
+            if (textKaryawanJabatan) textKaryawanJabatan.textContent = sdmItem?.namaJabatan || 'Belum tersedia';
+            return;
+        }
+
         const empInfo = getEmployeeData(employeeId);
         if (textKaryawanSumber) {
             textKaryawanSumber.textContent = empInfo.sumber || 'Referensi karyawan';
@@ -1216,6 +1381,7 @@ export function initKomponenGaji() {
 
         recalculateTotals();
         updateNavigationLinks();
+        applyKomponenRoleUiState();
     }
 
     function renderForm() {
@@ -1270,6 +1436,17 @@ export function initKomponenGaji() {
             return;
         }
 
+        const perms = getKomponenUiPermissions();
+        if (!perms.canRead) {
+            hideAlerts();
+            hide(stateLoading);
+            hide(stateEmptyBanner);
+            show(formKomponenGaji);
+            renderForm();
+            applyKomponenRoleUiState();
+            return;
+        }
+
         const periodeId = selectPeriode ? selectPeriode.value : '';
         const employeeId = selectKaryawan ? selectKaryawan.value : '';
         const key = getStorageKey(periodeId, employeeId);
@@ -1289,6 +1466,13 @@ export function initKomponenGaji() {
                 throw Object.assign(new Error('Pilih periode dan karyawan terlebih dahulu.'), {
                     status: 400,
                     code: 'INVALID_SELECTION',
+                    details: [],
+                });
+            }
+            if (!isValidEmployeeId(employeeId)) {
+                throw Object.assign(new Error('Format ID karyawan tidak valid. Gunakan huruf, angka, dan tanda hubung maksimal 64 karakter.'), {
+                    status: 400,
+                    code: 'INVALID_EMPLOYEE_ID',
                     details: [],
                 });
             }
@@ -1334,7 +1518,7 @@ export function initKomponenGaji() {
     }
 
     function addKomponenRow() {
-        if (isSaving) return;
+        if (isSaving || (isApiMode() && !getKomponenUiPermissions().canWrite)) return;
         hide(stateTabelKosong);
 
         const newIndex = tbodyKomponen.children.length;
@@ -1381,7 +1565,7 @@ export function initKomponenGaji() {
     // ── Submit Formulir (Simpan Komponen) ────────────────────────────────────
     formKomponenGaji.addEventListener('submit', async (e) => {
         e.preventDefault();
-        if (isSaving) return;
+        if (isSaving || (isApiMode() && !getKomponenUiPermissions().canWrite)) return;
 
         hideAlerts();
         forceShowAllErrors = true;
@@ -1412,6 +1596,18 @@ export function initKomponenGaji() {
                     status: 400,
                     code: 'INVALID_SELECTION',
                     message: 'Pilih periode payroll dan karyawan terlebih dahulu sebelum menyimpan.',
+                    details: [],
+                },
+                'Gagal menyimpan komponen payroll'
+            );
+            return;
+        }
+        if (!isValidEmployeeId(currentEmpId)) {
+            showApiError(
+                {
+                    status: 400,
+                    code: 'INVALID_EMPLOYEE_ID',
+                    message: 'Format ID karyawan tidak valid. Gunakan huruf, angka, dan tanda hubung maksimal 64 karakter.',
                     details: [],
                 },
                 'Gagal menyimpan komponen payroll'
@@ -1527,7 +1723,7 @@ export function initKomponenGaji() {
 
     if (btnResetForm) {
         btnResetForm.addEventListener('click', async () => {
-            if (isSaving) return;
+            if (isSaving || (isApiMode() && !getKomponenUiPermissions().canWrite)) return;
             const currentPeriodeId = selectPeriode.value;
             const currentEmpId = selectKaryawan.value;
             if (isApiMode()) {
@@ -1577,15 +1773,32 @@ export function initKomponenGaji() {
         });
     }
 
-    if (selectDataMode) {
-        selectDataMode.addEventListener('change', () => {
+    if (selectAuthRole) {
+        selectAuthRole.addEventListener('change', async () => {
             if (isSaving) return;
+            hideAlerts();
+            applyKomponenRoleUiState();
+            if (isApiMode()) {
+                await loadSdmDirectory(selectKaryawan ? selectKaryawan.value : '');
+                updateNavigationLinks();
+                await loadApiComponents();
+            }
+        });
+    }
+
+    if (selectDataMode) {
+        selectDataMode.addEventListener('change', async () => {
+            if (isSaving) return;
+            const currentEmp = selectKaryawan ? selectKaryawan.value : '';
             setModeBadge();
-            updateNavigationLinks();
             hideAlerts();
             if (isApiMode()) {
-                loadApiComponents();
+                await loadSdmDirectory(currentEmp);
+                updateNavigationLinks();
+                await loadApiComponents();
             } else {
+                populateDemoEmployeeOptions(currentEmp);
+                updateNavigationLinks();
                 hide(stateLoading);
                 show(formKomponenGaji);
                 renderForm();
@@ -1594,9 +1807,12 @@ export function initKomponenGaji() {
     }
 
     if (btnRetryLoad) {
-        btnRetryLoad.addEventListener('click', () => {
+        btnRetryLoad.addEventListener('click', async () => {
             if (isSaving) return;
-            loadApiComponents();
+            if (isApiMode() && (!sdmSource || sdmSource === 'fallback_error')) {
+                await loadSdmDirectory(selectKaryawan ? selectKaryawan.value : selectedEmployeeIdFromAttr);
+            }
+            await loadApiComponents();
         });
     }
 
@@ -1681,10 +1897,14 @@ export function initKomponenGaji() {
     // ── Inisialisasi Pertama Kali ───────────────────────────────────────────
     setModeBadge();
     updatePeriodeMeta();
-    updateEmployeeMeta(selectKaryawan ? selectKaryawan.value : 'EMP-001');
     if (isApiMode()) {
-        loadApiComponents();
+        loadSdmDirectory(selectedEmployeeIdFromAttr).then(() => {
+            updateNavigationLinks();
+            return loadApiComponents();
+        });
     } else {
+        populateDemoEmployeeOptions(selectedEmployeeIdFromAttr || FALLBACK_EMPLOYEE_ID);
+        updateEmployeeMeta(selectKaryawan ? selectKaryawan.value : FALLBACK_EMPLOYEE_ID);
         renderForm();
     }
 }

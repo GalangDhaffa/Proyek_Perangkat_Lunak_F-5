@@ -94,7 +94,7 @@
         </div>
 
         {{-- Filter Periode & Peran Uji --}}
-        <div class="bg-white rounded-xl border border-slate-200/90 shadow-xs p-5">
+        <div class="bg-white rounded-xl border border-slate-200/90 shadow-xs p-5 space-y-4">
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
                 <div class="space-y-1.5">
                     <label for="select-periode" class="block text-xs font-semibold text-slate-700">
@@ -128,10 +128,23 @@
                         class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors cursor-pointer shadow-2xs"
                     >
                         <option value="mock-payroll" selected>mock-payroll &mdash; Petugas Payroll (Terbitkan, Koreksi &amp; Baca)</option>
-                        <option value="mock-karyawan">mock-karyawan &mdash; Karyawan EMP-001 (Baca &amp; Unduh Milik Sendiri)</option>
-                        <option value="mock-karyawan-2">mock-karyawan-2 &mdash; Karyawan EMP-002 (Baca &amp; Unduh Milik Sendiri)</option>
+                        <option value="mock-admin-payroll">mock-admin-payroll &mdash; Admin Payroll (Terbitkan, Koreksi &amp; Baca)</option>
+                        <option value="mock-manajemen">mock-manajemen &mdash; Manajemen (Mode Baca-Saja &amp; Unduh PDF)</option>
+                        <option value="mock-keuangan">mock-keuangan &mdash; Petugas Keuangan (Mode Baca-Saja &amp; Unduh PDF)</option>
+                        <option value="mock-approver">mock-approver &mdash; Approver Payroll (Mode Baca-Saja &amp; Unduh PDF)</option>
+                        <option value="mock-karyawan">mock-karyawan &mdash; Karyawan 1 (Baca &amp; Unduh Milik Sendiri)</option>
+                        <option value="mock-karyawan-2">mock-karyawan-2 &mdash; Karyawan 2 (Baca &amp; Unduh Milik Sendiri)</option>
                     </select>
                 </div>
+            </div>
+
+            <div id="banner-role-info" class="p-3 bg-blue-50/70 border border-blue-200 rounded-lg text-xs text-blue-900 flex items-start gap-2.5">
+                <svg class="w-4 h-4 text-current shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                </svg>
+                <p id="text-role-info" class="text-blue-800/90 leading-relaxed">
+                    Peran <strong>mock-payroll</strong> (Petugas Payroll) dapat menerbitkan slip, menerbitkan ulang (koreksi), serta membaca dan mengunduh PDF.
+                </p>
             </div>
         </div>
 

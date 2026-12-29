@@ -47,13 +47,34 @@
         data-selected-employee-id="{{ $selectedEmployeeId ?? '' }}"
         data-api-token="mock-payroll"
     >
-        <div class="flex flex-col sm:flex-row sm:items-center gap-2 p-4 bg-white border border-slate-200 rounded-xl">
-            <label for="select-data-mode" class="text-xs font-semibold text-slate-700">Sumber data</label>
-            <select id="select-data-mode" class="w-full sm:w-auto bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-blue-500">
-                <option value="api" selected>API Laravel (autentikasi mock)</option>
-                <option value="demo">Mode demo lokal</option>
-            </select>
-            <p class="text-xs text-slate-500">Token mock-payroll hanya simulasi, bukan autentikasi produksi. Data demo localStorage tidak dikirim ke API.</p>
+        <div class="p-4 bg-white border border-slate-200 rounded-xl space-y-3">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="space-y-1.5">
+                    <label for="select-data-mode" class="block text-xs font-semibold text-slate-700">Sumber data</label>
+                    <select id="select-data-mode" class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-blue-500">
+                        <option value="api" selected>API Laravel (autentikasi mock)</option>
+                        <option value="demo">Mode demo lokal</option>
+                    </select>
+                </div>
+                <div id="wrapper-auth-role" class="space-y-1.5">
+                    <label for="select-auth-role" class="block text-xs font-semibold text-slate-700">Peran uji (Bearer token mock)</label>
+                    <select id="select-auth-role" class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-blue-500">
+                        <option value="mock-payroll" selected>mock-payroll &mdash; Petugas Payroll (Kelola &amp; simpan komponen)</option>
+                        <option value="mock-admin-payroll">mock-admin-payroll &mdash; Admin Payroll (Kelola &amp; simpan komponen)</option>
+                        <option value="mock-approver">mock-approver &mdash; Approver Payroll (Mode baca-saja UI)</option>
+                        <option value="mock-manajemen">mock-manajemen &mdash; Manajemen (Mode baca-saja UI)</option>
+                        <option value="mock-keuangan">mock-keuangan &mdash; Petugas Keuangan (Mode baca-saja UI)</option>
+                    </select>
+                </div>
+            </div>
+            <div id="banner-role-info" class="p-3 bg-blue-50/70 border border-blue-200 rounded-lg text-xs text-blue-900 flex items-start gap-2.5">
+                <svg class="w-4 h-4 text-blue-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                </svg>
+                <p id="text-role-info" class="text-blue-800/90 leading-relaxed">
+                    <strong>Akses kelola komponen gaji (Petugas Payroll):</strong> Dapat memuat dan menyimpan komponen gaji melalui API Laravel (token simulasi, data demo localStorage hanya dipakai pada Mode demo lokal).
+                </p>
+            </div>
         </div>
 
         {{-- Banner Alert Sukses --}}
@@ -152,19 +173,23 @@
                         id="select-karyawan"
                         class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors shadow-2xs"
                     >
-                        @php $activeEmp = strtoupper((string) ($selectedEmployeeId ?? 'EMP-001')); @endphp
-                        <option value="EMP-001" {{ $activeEmp === 'EMP-001' ? 'selected' : '' }}>EMP-001 &mdash; Referensi demo cuti F-4</option>
-                        <option value="EMP-002" {{ $activeEmp === 'EMP-002' ? 'selected' : '' }}>EMP-002 &mdash; Karyawan 2 (Data Demo Tambahan)</option>
-                        <option value="EMP-003" {{ $activeEmp === 'EMP-003' ? 'selected' : '' }}>EMP-003 &mdash; Karyawan 3 (Data Demo Tambahan)</option>
-                        <option value="EMP-999" {{ $activeEmp === 'EMP-999' ? 'selected' : '' }}>EMP-999 &mdash; Karyawan Baru (Belum Ada Konfigurasi)</option>
+                        @if (!empty($selectedEmployeeId))
+                            <option value="{{ $selectedEmployeeId }}" selected>{{ $selectedEmployeeId }}</option>
+                        @else
+                            <option value="" disabled selected>Memuat daftar karyawan&hellip;</option>
+                        @endif
                     </select>
                     <p id="info-karyawan" class="text-[11px] text-slate-500 flex flex-wrap items-center gap-1.5 pt-1">
                         <span class="text-slate-400">Sumber ID:</span>
-                        <span id="text-karyawan-sumber" class="font-medium text-slate-700">Referensi demo cuti F-4</span>
+                        <span id="text-karyawan-sumber" class="font-medium text-slate-700">Memuat referensi SDM&hellip;</span>
                         <span class="text-slate-300">&bull;</span>
-                        <span class="text-slate-400">Status Profil:</span>
-                        <span id="text-karyawan-profil" class="text-slate-500">Belum tersedia</span>
+                        <span class="text-slate-400">Jabatan:</span>
+                        <span id="text-karyawan-jabatan" class="text-slate-600">Belum tersedia</span>
+                        <span class="text-slate-300">&bull;</span>
+                        <span class="text-slate-400">Departemen:</span>
+                        <span id="text-karyawan-departemen" class="text-slate-500">Belum tersedia</span>
                     </p>
+                    <div id="banner-sdm-status" class="hidden mt-2 px-3 py-2 rounded-lg text-[11px] font-medium border"></div>
                 </div>
 
             </div>

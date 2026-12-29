@@ -719,3 +719,69 @@ Batas:
 - Field dasar upah, batas atas upah, dan status aktif belum didukung di backend PUT /api/payroll/v1/bpjs/{id} sehingga hanya disimpan lokal pada browser.
 - Uji browser interaktif langsung terhadap server lokal belum dijalankan pada sesi ini.
 ```
+
+```text
+Tanggal dan jam: 29 Desember 2026, WIB
+Anggota dan branch: Muhamad Rizky (Frontend), branch feat/minggu13-no-mock-f2 (basis commit 912df75, tanpa commit/push)
+ID pekerjaan: Minggu 13 - Integrasi employeeId F-2 (pengganti EMP-001 statis) & penghapusan fallback statis jalur asesmen
+Perubahan dan file terkait:
+- web/resources/js/sdm-reference.js:
+  Helper bersama untuk memanggil GET /api/payroll/v1/referensi-sdm, validasi employeeId (UUID F-2 / maksimal 64 karakter alfanumerik dan tanda hubung), pemformatan opsi `${nomorPegawai} — ${namaLengkap}`, pengisian dropdown karyawan, serta banner jujur untuk status seed_mock atau kegagalan upstream (401/503) tanpa silent fallback palsu.
+- web/resources/views/periode-payroll.blade.php & web/resources/js/periode-payroll.js:
+  Mengubah nilai default dan placeholder #input-employee-id menjadi `01929b4a-5f10-7a22-9d44-3c8f1b2e7a92` berlabel `(UUID F-2, contoh: Dwi Saputra)` dengan `<datalist id="list-employee-id">` dinamis dari GET /api/payroll/v1/referensi-sdm, tetap mengizinkan input manual UUID lain, meneruskan apa adanya ke endpoint cuti F-4, dan menampilkan error jujur bila `/referensi-sdm` atau F-4 gagal.
+- web/resources/views/komponen-gaji.blade.php, web/resources/js/komponen-gaji.js, web/resources/views/pratinjau-perhitungan.blade.php, web/resources/js/pratinjau-perhitungan.js, & web/routes/web.php:
+  Menghapus daftar statis EMP-001 sebagai sumber utama dan mengisi `#select-karyawan` dari `GET /api/payroll/v1/referensi-sdm`, menampilkan keterangan jujur bila `source === 'seed_mock'`, hanya menjadikan `EMP-001` fallback darurat saat API `/referensi-sdm` gagal dengan banner galat eksplisit, serta meneruskan UUID terpilih saat simpan komponen dan pratinjau.
+- web/resources/views/rekap-biaya.blade.php:
+  Mengganti badge kuning statis `Data demo` menjadi badge hijau `API Backend`.
+- web/resources/views/termin-tenaga-ahli.blade.php & web/resources/js/termin-tenaga-ahli.js:
+  Menghapus `<option value="demo">Mode demo (localStorage)</option>` dan memastikan inisialisasi `select-data-mode` tidak masuk ke mode demo walaupun query param `?mode=demo` dibuka.
+- web/tests/Feature/ExampleTest.php & web/tests/Unit/komponen-gaji.test.mjs:
+  Memperbarui test halaman untuk datalist UUID F-2, badge `API Backend`, peniadaan opsi demo localStorage pada Termin, serta menambahkan unit test Node untuk `sdm-reference.js` (`seed_mock`, `f2`, 401, dan 503).
+Pemeriksaan aktual:
+- `cd web; npm run build` -> berhasil dalam 1.58s (`app-BFnFva09.css` 63.64 kB, `app-CDf2XrsO.js` 144.66 kB).
+- `cd web; node --test tests/Unit/komponen-gaji.test.mjs` -> 7 tests, 7 passed, 0 failed.
+- `cd web; php artisan test tests/Feature/ExampleTest.php tests/Feature/ExternalDirectoryIntegrationTest.php tests/Feature/PayrollComponentApiTest.php --no-ansi` -> 43 tests, 43 passed, 287 assertions.
+- `cd web; php artisan test --no-ansi` -> 130 tests: 127 passed, 1 skipped (uji live F-4), 2 failed pada `PayrollApprovalAndSlipApiTest` (kegagalan pra-eksis dari perubahan `mock-karyawan` di commit 912df75 yang memakai UUID `01929b4a-5f10-7a22-9d44-3c8f1b2e7a92` sementara test slip tersebut masih membuat komponen `EMP-001`).
+- Uji DOM headless Microsoft Edge terhadap server Laravel lokal (`F1_AUTH_MODE=mock`, `F2_SDM_MODE=mock` di port 8099): `/komponen-gaji` dan `/pratinjau-perhitungan` memuat UUID `01a1193d-2500-7a65-bdb4-5eae1e03176a` dan `01a1193d-2500-7a65-bdb4-5eae1e03177b` dengan banner `seed_mock`; `/periode-payroll` memuat input default `01929b4a-5f10-7a22-9d44-3c8f1b2e7a92` dan datalist dari `/referensi-sdm`; `/rekap-biaya` menampilkan badge `API Backend`; `/termin-tenaga-ahli` hanya menampilkan opsi `Mode API Laravel (SQLite)`.
+- `/api/payroll/v1/referensi-sdm` pada server lokal `F2_SDM_MODE=mock` mengembalikan `200 OK` dengan token `mock-payroll` dan `401` tanpa token.
+Batas & pekerjaan tersisa:
+- Tidak mengubah `web/.env`, `web/app/Services/F3AttendanceService.php`, atau kode anggota lain.
+- Pengujian E2E live langsung dengan server F-1, F-2, F-3, dan F-4 aktif beserta penyesuaian `.env` live dilakukan setelah seluruh layanan pasangan aktif.
+- `PayrollApprovalAndSlipApiTest` (2 kasus `mock-karyawan`) perlu diselaraskan oleh pemilik backend agar `EMP-001` pada test slip sesuai dengan konfigurasi `MOCK_EMPLOYEE_ID_1`.
+```
+
+```text
+Tanggal dan jam: 29 Desember 2026, 19:30 WIB
+Basis commit: main / feat/minggu13-no-mock-f2 (912df75 & cf5709b identik, tanpa commit/push)
+Pekerjaan: Penyelarasan kontrol akses antarmuka (RBAC UI) di seluruh halaman berpemilih peran uji
+Ringkasan perubahan:
+- web/resources/js/role-permissions.js: helper terpusat matriks izin peran UI yang diselaraskan langsung dengan konstanta peran di BpjsRuleController, PayrollPeriodController, SdmReferenceController, PayrollComponentController, PayrollApprovalController, PayrollSlipController, ExpertTerminController, dan RekapBiayaController, termasuk `setElementVisible` dan `applyRoleBannerState`.
+- Aturan BPJS (`aturan-bpjs.blade.php`, `aturan-bpjs.js`): menambah opsi `mock-payroll`, `mock-manajemen`, `mock-keuangan`, menonaktifkan input form, menyembunyikan tombol Simpan & Reset, serta menampilkan banner "Mode baca-saja untuk peran ini".
+- Persetujuan Payroll (`persetujuan-payroll.blade.php`, `persetujuan-payroll.js`): menambah `mock-manajemen`, memanggil penyesuaian tombol saat init dan pergantian peran sehingga `mock-payroll` hanya melihat Hitung & Ajukan, `mock-approver` hanya melihat Tolak & Setujui, `mock-admin-payroll` melihat keempatnya, dan `mock-manajemen` melihat banner baca-saja tanpa tombol aksi.
+- Slip Gaji (`slip-gaji.blade.php`, `slip-gaji.js`): menambah peran `mock-admin-payroll`, `mock-manajemen`, `mock-keuangan`, `mock-approver`, menyembunyikan tombol Terbitkan Slip, Terbitkan Ulang, dan panel koreksi untuk karyawan serta peran baca-saja sambil tetap mempertahankan aksi Unduh PDF sesuai backend.
+- Termin Tenaga Ahli (`termin-tenaga-ahli.blade.php`, `termin-tenaga-ahli.js`): menyelaraskan tombol Tambah termin, Ubah, Hapus (khusus Draf), Verifikasi PM (`mock-pm`/`mock-admin-payroll`), dan Catat Pembayaran (`mock-keuangan`/`mock-admin-payroll`), menambah `mock-tenaga-ahli` (`test-expert-001`), dan menampilkan banner mode baca-saja pembuatan termin untuk Petugas Keuangan.
+- Periode Payroll (`periode-payroll.blade.php`, `periode-payroll.js`), Komponen Gaji (`komponen-gaji.blade.php`, `komponen-gaji.js`), & Pratinjau Perhitungan (`pratinjau-perhitungan.blade.php`, `pratinjau-perhitungan.js`): menambah pemilih `Peran uji` dan banner status akses, menyembunyikan tombol tulis/tarik cuti/hitung pratinjau serta menonaktifkan input bagi peran non-payroll (`mock-approver`, `mock-manajemen`, `mock-keuangan`) tanpa menembak endpoint tulis/403 yang tidak berwenang.
+- Rekap Biaya (`rekap-biaya.blade.php`, `rekap-biaya.js`): menambah banner info mode baca-saja untuk `manajemen`, `petugas_keuangan`, dan `layanan_e2`, serta memperjelas label uji negatif 401/403 di panel pengujian.
+- web/tests/Unit/role-permissions.test.mjs & web/tests/Feature/UiRbacPagesTest.php: menambah unit test pemetaan matriks izin 8 halaman dan feature test keberadaan pemilih peran serta banner RBAC.
+
+Matriks ringkas peran vs tombol antarmuka:
+- Aturan BPJS: `mock-admin-payroll` (Simpan & Reset tampil, input aktif) | `mock-payroll`, `mock-manajemen`, `mock-keuangan` (Simpan & Reset tersembunyi, input nonaktif, banner baca-saja).
+- Periode Payroll: `mock-payroll`, `mock-admin-payroll` (Periode baru, Ubah, Tarik cuti F-4 tampil) | `mock-approver`, `mock-manajemen`, `mock-keuangan` (tombol tulis & Tarik cuti tersembunyi, input `employeeId` nonaktif, banner baca-saja).
+- Komponen Gaji: `mock-payroll`, `mock-admin-payroll` (Tambah baris, Reset, Simpan, Hapus baris tampil, input aktif) | `mock-approver`, `mock-manajemen`, `mock-keuangan` (tombol tulis tersembunyi, semua input nonaktif, banner baca-saja).
+- Pratinjau Perhitungan: `mock-payroll`, `mock-admin-payroll` (Hitung Pratinjau, Hitung Ulang Cepat, Ubah Komponen tampil) | `mock-approver`, `mock-manajemen`, `mock-keuangan` (tombol hitung & tautan ubah tersembunyi, badge & banner Mode baca-saja).
+- Persetujuan Payroll: `mock-payroll` (Hitung & Ajukan) | `mock-approver` (Tolak & Setujui) | `mock-admin-payroll` (Hitung, Ajukan, Tolak, Setujui) | `mock-manajemen` (seluruh tombol aksi tersembunyi, catatan nonaktif, banner baca-saja).
+- Slip Gaji: `mock-payroll`, `mock-admin-payroll` (Terbitkan Slip, Terbitkan Ulang, Unduh PDF) | `mock-karyawan`, `mock-karyawan-2` (Unduh PDF slip milik sendiri, terbit/koreksi tersembunyi) | `mock-manajemen`, `mock-keuangan`, `mock-approver` (Unduh PDF baca-saja, terbit/koreksi tersembunyi).
+- Termin Tenaga Ahli: `mock-admin-payroll` (Tambah, Ubah, Hapus Draf, Verifikasi PM, Tandai Dibayar) | `mock-payroll` & `mock-tenaga-ahli` (Tambah, Ubah, Hapus Draf, tanpa verifikasi/bayar) | `mock-pm` (Tambah, Ubah, Hapus Draf, Verifikasi PM) | `mock-keuangan` (Tambah/Ubah/Hapus tersembunyi, Tandai Dibayar tampil untuk Disetujui PM, banner baca-saja pembuatan termin).
+- Rekap Biaya: `manajemen`, `petugas_keuangan`, `layanan_e2` (Tampilkan agregat baca-saja, tanpa tombol ubah) | `unauthorized` & `forbidden` (opsi uji negatif 401/403 pada panel pengujian).
+
+Pemeriksaan aktual setelah perubahan akhir:
+- `cd web && npm run build` -> berhasil dalam 1.47s (`public/build/assets/app-bcyl5Y6e.css` 63.49 kB, `public/build/assets/app-DH7vKX23.js` 161.56 kB).
+- `cd web && node --test tests/Unit/komponen-gaji.test.mjs tests/Unit/termin-tenaga-ahli.test.mjs tests/Unit/role-permissions.test.mjs` -> 18 passed, 0 failed.
+- `cd web && php artisan test --no-ansi` -> 131 passed, 0 failed (828 assertions), termasuk `UiRbacPagesTest` dan `PayrollApprovalAndSlipApiTest`.
+- Uji browser headless Microsoft Edge CDP ke `http://127.0.0.1:8097` (`F1_AUTH_MODE=mock`, `F2_SDM_MODE=mock`) pada seluruh 8 halaman (`aturan-bpjs`, `persetujuan-payroll`, `slip-gaji`, `termin-tenaga-ahli`, `periode-payroll`, `komponen-gaji`, `pratinjau-perhitungan`, `rekap-biaya`) -> semua asersi tampil/sembunyi tombol & banner per peran lulus, `CONSOLE_ERRORS=[]`, `JS_EXCEPTIONS=[]`.
+
+Batas & pekerjaan tersisa:
+- Penyesuaian UI tidak menggantikan RBAC backend (`403 Forbidden` tetap dipertahankan di controller API).
+- Tidak mengubah `web/.env`, `web/app/Services/F3AttendanceService.php`, atau controller/service backend.
+- Pengujian E2E dengan server F-1, F-2, F-3, dan F-4 live tetap menunggu seluruh layanan pasangan aktif.
+```

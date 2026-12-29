@@ -3,7 +3,22 @@
  * Mendukung FTR-K05-06/07: Terbitkan Slip, Terbitkan Ulang (Koreksi), Daftar Slip, & Unduh PDF.
  */
 
+import {
+    applyRoleBannerState,
+    getSlipPermissions,
+    setElementVisible,
+} from './role-permissions.js';
+
 const REQUEST_TIMEOUT_MS = 10000;
+const VALID_ROLE_TOKENS = [
+    'mock-payroll',
+    'mock-admin-payroll',
+    'mock-manajemen',
+    'mock-keuangan',
+    'mock-approver',
+    'mock-karyawan',
+    'mock-karyawan-2',
+];
 
 function formatRupiah(amount) {
     if (amount === null || amount === undefined || !Number.isFinite(Number(amount))) {
@@ -29,6 +44,8 @@ export function initSlipGaji() {
 
     const selectPeriode = document.getElementById('select-periode');
     const selectAuthRole = document.getElementById('select-auth-role');
+    const bannerRoleInfo = document.getElementById('banner-role-info');
+    const textRoleInfo = document.getElementById('text-role-info');
     const btnRefresh = document.getElementById('btn-refresh-slip');
     const btnTerbitkan = document.getElementById('btn-terbitkan-slip');
     const btnNavPersetujuan = document.getElementById('btn-nav-persetujuan');
@@ -60,6 +77,11 @@ export function initSlipGaji() {
     let isBusy = false;
     let activeCorrectionSlip = null;
 
+    const tokenParam = new URLSearchParams(window.location.search).get('token');
+    if (selectAuthRole && tokenParam && VALID_ROLE_TOKENS.includes(tokenParam)) {
+        selectAuthRole.value = tokenParam;
+    }
+
     function getToken() {
         return selectAuthRole?.value || 'mock-payroll';
     }
@@ -69,8 +91,34 @@ export function initSlipGaji() {
     }
 
     function canManageSlips() {
+        return getSlipPermissions(getToken()).canManage;
+    }
+
+    function updateRoleUiState() {
         const token = getToken();
-        return token === 'mock-payroll' || token === 'mock-admin-payroll';
+        const perms = getSlipPermissions(token);
+
+        setElementVisible(btnTerbitkan, perms.canManage, 'inline-flex');
+        if (!perms.canManage) {
+            closeCorrectionPanel();
+        }
+
+        if (perms.canManage) {
+            applyRoleBannerState(bannerRoleInfo, textRoleInfo, {
+                isReadOnly: false,
+                html: `Peran <strong>${escapeHtml(token)}</strong> dapat menerbitkan slip, menerbitkan ulang (koreksi), melihat daftar slip, dan mengunduh PDF.`,
+            });
+        } else if (perms.isEmployeeScoped) {
+            applyRoleBannerState(bannerRoleInfo, textRoleInfo, {
+                isReadOnly: true,
+                html: `<strong>Mode baca-saja untuk peran ini (${escapeHtml(token)}):</strong> Karyawan hanya dapat melihat daftar dan mengunduh PDF slip gaji miliknya sendiri. Tombol Terbitkan Slip dan Terbitkan Ulang disembunyikan.`,
+            });
+        } else {
+            applyRoleBannerState(bannerRoleInfo, textRoleInfo, {
+                isReadOnly: true,
+                html: `<strong>Mode baca-saja untuk peran ini (${escapeHtml(token)}):</strong> Hanya memiliki izin membaca daftar slip dan mengunduh PDF sesuai izin backend. Tombol Terbitkan Slip dan Terbitkan Ulang disembunyikan.`,
+            });
+        }
     }
 
     function hideAlerts() {
@@ -186,6 +234,7 @@ export function initSlipGaji() {
     }
 
     function openCorrectionPanel(slip) {
+        if (!canManageSlips()) return;
         activeCorrectionSlip = slip;
         if (!panelKoreksi) return;
         if (textTargetKoreksi) {
@@ -208,13 +257,8 @@ export function initSlipGaji() {
 
     function renderSlips(slips) {
         if (stateLoading) stateLoading.classList.add('hidden');
+        updateRoleUiState();
         const hasManageAccess = canManageSlips();
-        if (btnTerbitkan) {
-            btnTerbitkan.classList.toggle('hidden', !hasManageAccess);
-        }
-        if (!hasManageAccess) {
-            closeCorrectionPanel();
-        }
         const selectedPeriode = getSelectedPeriodeId();
         const filtered = (Array.isArray(slips) ? slips : []).filter((slip) => {
             if (!selectedPeriode || selectedPeriode === 'semua') return true;
@@ -318,6 +362,7 @@ export function initSlipGaji() {
     }
 
     async function handleIssueSlips() {
+        if (!canManageSlips()) return;
         const periodeId = getSelectedPeriodeId();
         if (!periodeId || periodeId === 'semua') {
             showError('Periode belum dipilih', 'Pilih satu periode spesifik terlebih dahulu sebelum menerbitkan slip.');
@@ -341,7 +386,7 @@ export function initSlipGaji() {
     }
 
     async function handleConfirmCorrection() {
-        if (!activeCorrectionSlip || isBusy) return;
+        if (!canManageSlips() || !activeCorrectionSlip || isBusy) return;
         hideAlerts();
 
         const alasan = (inputAlasanKoreksi?.value || '').trim();
@@ -419,6 +464,7 @@ export function initSlipGaji() {
     });
     selectAuthRole?.addEventListener('change', () => {
         hideAlerts();
+        updateRoleUiState();
         closeCorrectionPanel();
         loadSlips();
     });
@@ -427,6 +473,7 @@ export function initSlipGaji() {
     btnBatalKoreksi?.addEventListener('click', closeCorrectionPanel);
     btnKonfirmasiKoreksi?.addEventListener('click', handleConfirmCorrection);
 
+    updateRoleUiState();
     loadSlips();
 }
 

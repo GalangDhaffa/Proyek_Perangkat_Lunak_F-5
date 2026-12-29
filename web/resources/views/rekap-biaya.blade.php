@@ -33,9 +33,9 @@
 
             {{-- Tombol Tampilkan --}}
             <div class="flex items-center gap-3 shrink-0">
-                <span class="inline-flex items-center gap-1.5 text-xs font-medium text-amber-700 bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-full">
-                    <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
-                    Data demo
+                <span class="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-full">
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                    API Backend
                 </span>
                 <x-ui.button variant="outline" id="btn-tampilkan-rekap" class="font-medium text-slate-700 border-slate-300 hover:bg-slate-50">
                     Tampilkan rekap
@@ -58,6 +58,16 @@
                 <span>Pengujian demo</span>
             </button>
 
+            {{-- Info Izin Peran Aktif (Read-Only vs Uji Negatif) --}}
+            <div id="banner-role-info" class="p-3 bg-amber-50/80 border border-amber-200 rounded-lg text-xs text-amber-900 flex items-start gap-2.5">
+                <svg class="w-4 h-4 text-amber-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                </svg>
+                <p id="text-role-info" class="text-amber-900 leading-relaxed">
+                    <strong>Mode baca-saja untuk peran ini (Manajemen):</strong> Hanya melihat agregat Rekap Biaya sesuai <span class="font-mono">GET /api/payroll/v1/rekap-biaya</span>. Tidak ada aksi ubah atau simpan data pada halaman ini.
+                </p>
+            </div>
+
             <div id="panel-pengujian" class="hidden mt-3">
                 <div class="p-4 bg-slate-50 border border-slate-200 rounded-lg space-y-4">
                     <p class="text-[11px] text-slate-400">
@@ -71,11 +81,11 @@
                                 Simulasi peran pemanggil
                             </label>
                             <select id="select-auth-role" class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors">
-                                <option value="manajemen" selected>Manajemen</option>
-                                <option value="petugas_keuangan">Petugas Keuangan</option>
-                                <option value="layanan_e2">Layanan E-2</option>
-                                <option value="unauthorized">Sesi tidak valid</option>
-                                <option value="forbidden">Karyawan</option>
+                                <option value="manajemen" selected>Manajemen (Baca-saja)</option>
+                                <option value="petugas_keuangan">Petugas Keuangan (Baca-saja)</option>
+                                <option value="layanan_e2">Layanan E-2 (Baca-saja)</option>
+                                <option value="unauthorized">Uji negatif 401 &mdash; Sesi tidak valid</option>
+                                <option value="forbidden">Uji negatif 403 &mdash; Karyawan (Ditolak)</option>
                             </select>
                         </div>
 

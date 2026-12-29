@@ -37,6 +37,7 @@
         class="space-y-6"
         data-initial-periods='@json($periods ?? [])'
         data-selected-periode-id="{{ $selectedPeriodeId ?? '' }}"
+        data-api-token="mock-payroll"
     >
 
         {{-- Banner Pesan Sukses --}}
@@ -62,6 +63,35 @@
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
             </svg>
             <span id="text-error">Terjadi kesalahan saat memproses data. Silakan periksa kembali formulir.</span>
+        </div>
+
+        {{-- Pemilih Peran Uji & Info Mode Akses --}}
+        <div id="card-auth-role" class="p-4 bg-white border border-slate-200 rounded-xl space-y-3">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="space-y-1 flex-1 max-w-md">
+                    <label for="select-auth-role" class="block text-xs font-semibold text-slate-700">
+                        Peran uji (Bearer token mock)
+                    </label>
+                    <select id="select-auth-role" class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-blue-500">
+                        <option value="mock-payroll" selected>mock-payroll &mdash; Petugas Payroll (Kelola periode &amp; tarik cuti)</option>
+                        <option value="mock-admin-payroll">mock-admin-payroll &mdash; Admin Payroll (Kelola penuh)</option>
+                        <option value="mock-approver">mock-approver &mdash; Approver Payroll (Baca periode &amp; SDM)</option>
+                        <option value="mock-manajemen">mock-manajemen &mdash; Manajemen (Baca periode saja)</option>
+                        <option value="mock-keuangan">mock-keuangan &mdash; Petugas Keuangan (Baca periode saja)</option>
+                    </select>
+                </div>
+                <p class="text-xs text-slate-500 sm:text-right max-w-md">
+                    Simulasi header <span class="font-mono">Authorization: Bearer</span> untuk pengujian RBAC backend.
+                </p>
+            </div>
+            <div id="banner-role-info" class="p-3 bg-blue-50/70 border border-blue-200 rounded-lg text-xs text-blue-900 flex items-start gap-2.5">
+                <svg class="w-4 h-4 text-blue-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                </svg>
+                <p id="text-role-info" class="text-blue-800/90 leading-relaxed">
+                    <strong>Akses kelola periode &amp; cuti F-4 (Petugas Payroll):</strong> Dapat menambah, mengubah periode draf, serta mengambil data cuti F-4.
+                </p>
+            </div>
         </div>
 
         {{-- Selector Pemilihan Periode (Hanya tampil pada Mode View) --}}
@@ -227,18 +257,24 @@
 
             {{-- Form Input Pencarian Cuti --}}
             <div class="p-6 space-y-4">
-                <div class="flex flex-col sm:flex-row sm:items-end gap-3 max-w-xl">
+                <div id="cuti-readonly-notice" class="hidden p-3 bg-amber-50/80 border border-amber-200 rounded-lg text-xs text-amber-900">
+                    <strong>Mode baca-saja untuk peran ini:</strong> Penarikan status cuti F-4 hanya tersedia bagi Petugas Payroll atau Admin Payroll.
+                </div>
+                <div class="flex flex-col sm:flex-row sm:items-end gap-3 max-w-2xl">
                     <div class="space-y-1.5 flex-1">
                         <label for="input-employee-id" class="block text-xs font-semibold text-slate-700">
-                            ID Karyawan <span class="text-slate-400 font-normal">(contoh: EMP-001)</span>
+                            ID Karyawan <span class="text-slate-400 font-normal">(UUID F-2, contoh: Dwi Saputra)</span>
                         </label>
                         <input
                             type="text"
                             id="input-employee-id"
-                            value="EMP-001"
-                            placeholder="EMP-001"
-                            class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm text-slate-800 transition-colors focus:outline-hidden focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-2xs"
+                            list="list-employee-id"
+                            value="01929b4a-5f10-7a22-9d44-3c8f1b2e7a92"
+                            placeholder="01929b4a-5f10-7a22-9d44-3c8f1b2e7a92"
+                            maxlength="64"
+                            class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm text-slate-800 font-mono transition-colors focus:outline-hidden focus:ring-2 focus:ring-blue-500 focus:border-blue-500 shadow-2xs"
                         >
+                        <datalist id="list-employee-id"></datalist>
                     </div>
                     <button
                         id="btn-ambil-cuti"
@@ -255,6 +291,9 @@
                         <span id="text-tombol-cuti">Ambil data cuti</span>
                     </button>
                 </div>
+                <p id="info-sdm-referensi" class="text-[11px] text-slate-500">
+                    Memuat daftar referensi karyawan dari <span class="font-mono">/api/payroll/v1/referensi-sdm</span>&hellip;
+                </p>
 
                 {{-- Alert Error Khusus Cuti --}}
                 <div

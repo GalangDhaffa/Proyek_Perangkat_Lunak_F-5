@@ -4,6 +4,11 @@
  * Backend menggunakan fixture demo — bukan integrasi nyata F-1/F-2/F-3/F-4.
  */
 
+import {
+    applyRoleBannerState,
+    getRekapPermissions,
+} from './role-permissions.js';
+
 /** Batas waktu request (ms). Mencegah loading terkunci tanpa batas. */
 const REQUEST_TIMEOUT_MS = 10000;
 
@@ -43,6 +48,8 @@ export function initRekapBiaya() {
     // ── Elemen utama ──────────────────────────────────────────────────────────
     const selectPeriode       = document.getElementById('select-periode');
     const selectAuthRole      = document.getElementById('select-auth-role');
+    const bannerRoleInfo      = document.getElementById('banner-role-info');
+    const textRoleInfo        = document.getElementById('text-role-info');
     const selectSkenarioGalat = document.getElementById('select-skenario-galat');
     const inputCustomContainer= document.getElementById('input-custom-container');
     const inputCustomUuid     = document.getElementById('input-custom-uuid');
@@ -61,6 +68,62 @@ export function initRekapBiaya() {
     const iconToggleUji       = document.getElementById('icon-toggle-uji');
 
     if (!btnTampilkan || !selectPeriode) return;
+
+    const ROLE_PARAM_TO_VALUE = {
+        'mock-manajemen': 'manajemen',
+        'manajemen': 'manajemen',
+        'mock-keuangan': 'petugas_keuangan',
+        'petugas_keuangan': 'petugas_keuangan',
+        'mock-e2': 'layanan_e2',
+        'layanan_e2': 'layanan_e2',
+        'mock-karyawan': 'forbidden',
+        'forbidden': 'forbidden',
+        'unauthorized': 'unauthorized',
+    };
+
+    const urlParams = new URLSearchParams(window.location.search);
+    const tokenOrRoleParam = urlParams.get('token') || urlParams.get('role');
+    if (selectAuthRole && tokenOrRoleParam && ROLE_PARAM_TO_VALUE[tokenOrRoleParam]) {
+        selectAuthRole.value = ROLE_PARAM_TO_VALUE[tokenOrRoleParam];
+    }
+
+    function applyRekapRoleUiState() {
+        const selected = selectAuthRole ? selectAuthRole.value : 'manajemen';
+        const perms = getRekapPermissions(selected);
+        const roleLabels = {
+            manajemen: 'Manajemen',
+            petugas_keuangan: 'Petugas Keuangan',
+            layanan_e2: 'Layanan E-2',
+        };
+
+        if (selected === 'forbidden') {
+            applyRoleBannerState(bannerRoleInfo, textRoleInfo, {
+                isReadOnly: true,
+                html: '<strong>Uji negatif akses ditolak (403 Forbidden &mdash; Karyawan):</strong> Peran Karyawan tidak memiliki izin membaca Rekap Biaya. Klik <em>Tampilkan</em> hanya untuk menguji penolakan RBAC backend.',
+            });
+            return;
+        }
+
+        if (selected === 'unauthorized') {
+            applyRoleBannerState(bannerRoleInfo, textRoleInfo, {
+                isReadOnly: true,
+                html: '<strong>Uji negatif autentikasi (401 Unauthorized):</strong> Sesi token tidak valid. Klik <em>Tampilkan</em> hanya untuk menguji penolakan autentikasi backend.',
+            });
+            return;
+        }
+
+        const label = roleLabels[perms.role] || 'Manajemen';
+        applyRoleBannerState(bannerRoleInfo, textRoleInfo, {
+            isReadOnly: true,
+            html: `<strong>Mode baca-saja untuk peran ini (${label}):</strong> Hanya melihat agregat Rekap Biaya sesuai <span class="font-mono">GET /api/payroll/v1/rekap-biaya</span>. Tidak ada aksi ubah atau simpan data pada halaman ini.`,
+        });
+    }
+
+    if (selectAuthRole) {
+        selectAuthRole.addEventListener('change', applyRekapRoleUiState);
+    }
+
+    applyRekapRoleUiState();
 
     // Toggle panel pengujian
     if (btnTogglePanelUji && panelPengujian) {

@@ -6,9 +6,21 @@
  * Mode demo (localStorage) hanya digunakan sebagai cadangan ketika dipilih eksplisit.
  */
 
+import {
+    applyRoleBannerState,
+    getTerminPermissions,
+    setElementVisible,
+} from './role-permissions.js';
+
 const REQUEST_TIMEOUT_MS = 10000;
 const STORAGE_KEY = 'erpf5_demo_termin_data';
-const VALID_ROLE_TOKENS = ['mock-admin-payroll', 'mock-payroll', 'mock-pm', 'mock-keuangan'];
+const VALID_ROLE_TOKENS = [
+    'mock-admin-payroll',
+    'mock-payroll',
+    'mock-pm',
+    'mock-keuangan',
+    'mock-tenaga-ahli',
+];
 
 export function formatRupiah(amount) {
     if (amount === null || amount === undefined || !Number.isFinite(Number(amount))) {
@@ -316,7 +328,8 @@ export function initTerminTenagaAhli() {
 
     const urlParams = new URLSearchParams(window.location.search);
     if (selectDataMode) {
-        selectDataMode.value = urlParams.get('mode') === 'demo' ? 'demo' : 'api';
+        const hasDemoOption = Array.from(selectDataMode.options).some(opt => opt.value === 'demo');
+        selectDataMode.value = hasDemoOption && urlParams.get('mode') === 'demo' ? 'demo' : 'api';
     }
     const tokenParam = urlParams.get('token');
     if (selectAuthRole && tokenParam && VALID_ROLE_TOKENS.includes(tokenParam)) {
@@ -329,6 +342,44 @@ export function initTerminTenagaAhli() {
 
     function getActiveToken() {
         return selectAuthRole ? selectAuthRole.value : 'mock-admin-payroll';
+    }
+
+    function getTerminUiPermissions() {
+        return getTerminPermissions(getActiveToken());
+    }
+
+    function applyTerminRoleUiState() {
+        if (!isApiMode()) {
+            setElementVisible(btnBukaTambahTermin, true, 'inline-flex');
+            setElementVisible(btnEmptyTambah, true, 'inline-flex');
+            if (bannerInfoMode && textInfoMode) {
+                applyRoleBannerState(bannerInfoMode, textInfoMode, {
+                    isReadOnly: true,
+                    html: '<strong>Mode demo (localStorage):</strong> Data termin disimpan hanya di penyimpanan lokal browser dan tidak dikirim ke API atau masuk ke Rekap Biaya server.',
+                });
+            }
+            return;
+        }
+
+        const perms = getTerminUiPermissions();
+        setElementVisible(btnBukaTambahTermin, perms.canCreateOrEdit, 'inline-flex');
+        setElementVisible(btnEmptyTambah, perms.canCreateOrEdit, 'inline-flex');
+
+        let bannerHtml = '<strong>Mode API Laravel (SQLite) &mdash; Admin Payroll:</strong> Memiliki akses penuh untuk membuat, mengubah, menghapus draf, memverifikasi PM, dan mencatat pembayaran termin (Dibayar masuk ke Rekap Biaya).';
+        if (perms.role === 'petugas_keuangan') {
+            bannerHtml = '<strong>Mode baca-saja pembuatan termin (Petugas Keuangan):</strong> Tombol Tambah/Ubah/Hapus disembunyikan karena peran ini hanya dapat melihat daftar termin dan mencatat pembayaran (<em>Tandai Dibayar</em>) pada termin berstatus <strong>Disetujui PM</strong>.';
+        } else if (perms.role === 'pm') {
+            bannerHtml = '<strong>Mode API Laravel (SQLite) &mdash; Project Manager:</strong> Dapat membuat/mengubah draf termin serta memverifikasi pengajuan termin (<em>Verifikasi PM</em>). Pencatatan pembayaran hanya tersedia untuk Petugas Keuangan atau Admin Payroll.';
+        } else if (perms.role === 'petugas_payroll') {
+            bannerHtml = '<strong>Mode API Laravel (SQLite) &mdash; Petugas Payroll:</strong> Dapat membuat, mengubah, dan menghapus draf termin. Verifikasi PM dan pencatatan pembayaran hanya tersedia untuk peran berwenang.';
+        } else if (perms.role === 'tenaga_ahli') {
+            bannerHtml = '<strong>Mode API Laravel (SQLite) &mdash; Tenaga Ahli (test-expert-001):</strong> Hanya menampilkan serta mengizinkan pembuatan/ubah draf termin milik Anda sendiri.';
+        }
+
+        applyRoleBannerState(bannerInfoMode, textInfoMode, {
+            isReadOnly: perms.isReadOnlyData,
+            html: bannerHtml,
+        });
     }
 
     // ── Helper UI ───────────────────────────────────────────────────────────
@@ -563,15 +614,7 @@ export function initTerminTenagaAhli() {
             else show(wrapperDemoStatus);
         }
 
-        if (bannerInfoMode && textInfoMode) {
-            if (api) {
-                bannerInfoMode.className = 'p-3 bg-blue-50/70 border border-blue-200 rounded-lg text-xs text-blue-900 flex items-start gap-2.5';
-                textInfoMode.innerHTML = '<strong>Mode API Laravel (SQLite):</strong> Data termin disimpan ke database SQLite melalui endpoint <span class="font-mono">/api/payroll/v1/termin</span> dengan autentikasi simulasi token mock. Termin berstatus <strong>Dibayar</strong> masuk ke perhitungan Rekap Biaya.';
-            } else {
-                bannerInfoMode.className = 'p-3 bg-amber-50/70 border border-amber-200 rounded-lg text-xs text-amber-900 flex items-start gap-2.5';
-                textInfoMode.innerHTML = '<strong>Mode demo (localStorage):</strong> Data termin disimpan hanya di penyimpanan lokal browser dan tidak dikirim ke API atau masuk ke Rekap Biaya server.';
-            }
-        }
+        applyTerminRoleUiState();
 
         if (textCatatanTabel) {
             textCatatanTabel.textContent = api
@@ -746,11 +789,17 @@ export function initTerminTenagaAhli() {
         hide(stateEmpty);
         show(stateContent);
 
+        const perms = getTerminUiPermissions();
+
         filtered.forEach(item => {
             const tr = document.createElement('tr');
             tr.className = 'hover:bg-slate-50/60 transition-colors group';
-            const canEdit = item.status !== 'Dibayar';
-            const canDelete = !isApiMode() || item.status === 'Draf';
+            const canEdit = isApiMode()
+                ? (perms.canCreateOrEdit && item.status !== 'Dibayar')
+                : item.status !== 'Dibayar';
+            const canDelete = isApiMode()
+                ? (perms.canDeleteDraft && item.status === 'Draf')
+                : true;
 
             tr.innerHTML = `
                 <td class="px-4 py-3.5">
@@ -884,20 +933,26 @@ export function initTerminTenagaAhli() {
         detailDeliverable.textContent = item.deliverable || 'Tidak ada catatan deliverable yang dilampirkan.';
         detailCatatanVerifikasi.textContent = item.catatanVerifikasi || 'Belum ada catatan verifikasi resmi.';
 
-        if (btnDetailEdit) {
-            if (item.status === 'Dibayar') hide(btnDetailEdit);
-            else show(btnDetailEdit);
-        }
+        const perms = getTerminUiPermissions();
+        const canEditDetail = isApiMode()
+            ? (perms.canCreateOrEdit && item.status !== 'Dibayar')
+            : item.status !== 'Dibayar';
+        setElementVisible(btnDetailEdit, canEditDetail, 'inline-flex');
 
-        if (item.status === 'Dibayar') {
-            hide(btnDetailApprove);
-            hide(btnDetailBayar);
+        if (isApiMode()) {
+            const canVerifyItem = perms.canVerifyPm && ['Draf', 'Menunggu Verifikasi PM', 'Ditolak'].includes(item.status);
+            const canPayItem = perms.canPay && item.status === 'Disetujui PM';
+            setElementVisible(btnDetailApprove, canVerifyItem, 'inline-flex');
+            setElementVisible(btnDetailBayar, canPayItem, 'inline-flex');
+        } else if (item.status === 'Dibayar') {
+            setElementVisible(btnDetailApprove, false);
+            setElementVisible(btnDetailBayar, false);
         } else if (item.status === 'Disetujui PM') {
-            hide(btnDetailApprove);
-            show(btnDetailBayar);
+            setElementVisible(btnDetailApprove, false);
+            setElementVisible(btnDetailBayar, true, 'inline-flex');
         } else {
-            show(btnDetailApprove);
-            show(btnDetailBayar);
+            setElementVisible(btnDetailApprove, true, 'inline-flex');
+            setElementVisible(btnDetailBayar, true, 'inline-flex');
         }
 
         show(modalDetail);
@@ -921,6 +976,7 @@ export function initTerminTenagaAhli() {
     if (btnDetailApprove) {
         btnDetailApprove.addEventListener('click', async () => {
             if (isMutating || !activeDetailTerminId) return;
+            if (isApiMode() && !getTerminUiPermissions().canVerifyPm) return;
             const targetId = activeDetailTerminId;
 
             if (!isApiMode()) {
@@ -962,6 +1018,7 @@ export function initTerminTenagaAhli() {
     if (btnDetailBayar) {
         btnDetailBayar.addEventListener('click', async () => {
             if (isMutating || !activeDetailTerminId) return;
+            if (isApiMode() && !getTerminUiPermissions().canPay) return;
             const targetId = activeDetailTerminId;
 
             if (!isApiMode()) {
@@ -1081,6 +1138,8 @@ export function initTerminTenagaAhli() {
     }
 
     function openModalForm(mode = 'create', id = null) {
+        const perms = getTerminUiPermissions();
+        if (isApiMode() && !perms.canCreateOrEdit) return;
         hideAlerts();
         clearFormValidation();
 
@@ -1110,6 +1169,9 @@ export function initTerminTenagaAhli() {
                 inputKustomNama.value = item.namaTenagaAhli || '';
                 inputKustomPeran.value = item.peran || '';
             }
+            if (selectFormExpert) {
+                selectFormExpert.disabled = Boolean(isApiMode() && perms.isExpertScoped);
+            }
 
             if (item.periodeId && selectFormPeriode) {
                 const matchOpt = Array.from(selectFormPeriode.options).find(
@@ -1134,6 +1196,22 @@ export function initTerminTenagaAhli() {
 
             selectFormExpert.selectedIndex = 0;
             hide(wrapperExpertKustom);
+
+            if (isApiMode() && perms.isExpertScoped && selectFormExpert) {
+                let expertSelfOpt = Array.from(selectFormExpert.options).find(o => o.value === 'test-expert-001');
+                if (!expertSelfOpt) {
+                    expertSelfOpt = document.createElement('option');
+                    expertSelfOpt.value = 'test-expert-001';
+                    expertSelfOpt.dataset.nama = 'Tenaga Ahli Konsultan';
+                    expertSelfOpt.dataset.peran = 'Tenaga Ahli';
+                    expertSelfOpt.textContent = 'test-expert-001 — Tenaga Ahli (Akun Saya)';
+                    selectFormExpert.insertBefore(expertSelfOpt, selectFormExpert.firstChild);
+                }
+                selectFormExpert.value = 'test-expert-001';
+                selectFormExpert.disabled = true;
+            } else if (selectFormExpert) {
+                selectFormExpert.disabled = false;
+            }
 
             if (selectPeriode && selectPeriode.value !== 'semua' && selectFormPeriode) {
                 selectFormPeriode.value = selectPeriode.value;
@@ -1262,6 +1340,7 @@ export function initTerminTenagaAhli() {
     if (formTermin) {
         formTermin.addEventListener('submit', async (e) => {
             e.preventDefault();
+            if (isApiMode() && !getTerminUiPermissions().canCreateOrEdit) return;
             if (isSaving || !validateTerminForm()) return;
 
             const formValues = readFormValues();
@@ -1350,6 +1429,7 @@ export function initTerminTenagaAhli() {
 
     if (selectAuthRole) {
         selectAuthRole.addEventListener('change', () => {
+            applyTerminRoleUiState();
             if (isApiMode()) {
                 loadTerminData();
             }

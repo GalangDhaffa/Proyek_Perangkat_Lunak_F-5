@@ -5,6 +5,19 @@
  * API Laravel adalah mode awal. Kalkulasi demo hanya berjalan jika dipilih pengguna.
  */
 
+import {
+    applySdmDirectoryToSelect,
+    classifySdmSourceLabel,
+    FALLBACK_EMPLOYEE_ID,
+    fetchSdmReference,
+    isValidEmployeeId,
+} from './sdm-reference.js';
+import {
+    applyRoleBannerState,
+    getPratinjauPermissions,
+    setElementVisible,
+} from './role-permissions.js';
+
 export function formatRupiah(amount) {
     if (amount === null || amount === undefined || isNaN(amount)) {
         return 'Rp 0';
@@ -93,13 +106,19 @@ export function initPratinjauPerhitungan() {
 
     // ── Elemen DOM Utama ────────────────────────────────────────────────────
     const selectDataMode          = document.getElementById('select-data-mode');
+    const wrapperAuthRole         = document.getElementById('wrapper-auth-role');
+    const selectAuthRole          = document.getElementById('select-auth-role');
+    const bannerRoleInfo          = document.getElementById('banner-role-info');
+    const textRoleInfo            = document.getElementById('text-role-info');
     const badgeApiMode            = document.getElementById('badge-api-mode');
     const selectPeriode           = document.getElementById('select-periode');
     const selectKaryawan          = document.getElementById('select-karyawan');
     const textPeriodeRentang      = document.getElementById('text-periode-rentang');
     const badgePeriodeStatus      = document.getElementById('badge-periode-status');
+    const textKaryawanSumber      = document.getElementById('text-karyawan-sumber');
     const textKaryawanDept        = document.getElementById('text-karyawan-departemen');
     const textKaryawanJabatan     = document.getElementById('text-karyawan-jabatan');
+    const bannerSdmStatus         = document.getElementById('banner-sdm-status');
 
     // Navigasi
     const btnNavKeKomponen        = document.getElementById('btn-nav-ke-komponen');
@@ -174,11 +193,83 @@ export function initPratinjauPerhitungan() {
     let lastCalculatedPeriodeId = null;
     let lastCalculatedEmployeeId = null;
     let isStale = false;
-    const initialMode = new URLSearchParams(window.location.search).get('mode') === 'demo' ? 'demo' : 'api';
+    let sdmEmployees = new Map();
+    let sdmSource = null;
+    const VALID_ROLE_TOKENS = [
+        'mock-payroll',
+        'mock-admin-payroll',
+        'mock-approver',
+        'mock-manajemen',
+        'mock-keuangan',
+    ];
+    const urlParams = new URLSearchParams(window.location.search);
+    const initialMode = urlParams.get('mode') === 'demo' ? 'demo' : 'api';
     selectDataMode.value = initialMode;
+    const tokenParam = urlParams.get('token');
+    if (selectAuthRole && tokenParam && VALID_ROLE_TOKENS.includes(tokenParam)) {
+        selectAuthRole.value = tokenParam;
+    }
 
     function isApiMode() {
         return selectDataMode.value === 'api';
+    }
+
+    function getActiveToken() {
+        return selectAuthRole ? selectAuthRole.value : (root.dataset.apiToken || 'mock-payroll');
+    }
+
+    function getPratinjauUiPermissions() {
+        return getPratinjauPermissions(getActiveToken());
+    }
+
+    function applyPratinjauRoleUiState() {
+        const api = isApiMode();
+        const perms = getPratinjauUiPermissions();
+        const canPreviewUi = !api || perms.canPreview;
+
+        setElementVisible(wrapperAuthRole, api, 'block');
+        setElementVisible(btnHitungPratinjau, canPreviewUi, 'inline-flex');
+        setElementVisible(btnRehitungCepat, canPreviewUi, 'inline-flex');
+        setElementVisible(linkUbahKomponen, canPreviewUi, 'inline-flex');
+        setElementVisible(btnKeAturKomponen, canPreviewUi, 'inline-flex');
+        setElementVisible(btnNavKeKomponen, canPreviewUi, 'inline-flex');
+
+        if (!api) {
+            applyRoleBannerState(bannerRoleInfo, textRoleInfo, {
+                isReadOnly: true,
+                html: '<strong>Mode demo lokal:</strong> Pratinjau dihitung di browser dari data demo lokal dan tidak memanggil API backend.',
+            });
+            return;
+        }
+
+        const roleLabels = {
+            petugas_payroll: 'Petugas Payroll',
+            admin_payroll: 'Admin Payroll',
+            approver_payroll: 'Approver Payroll',
+            manajemen: 'Manajemen',
+            petugas_keuangan: 'Petugas Keuangan',
+        };
+        const label = roleLabels[perms.role] || 'Petugas Payroll';
+
+        if (!perms.canPreview) {
+            applyRoleBannerState(bannerRoleInfo, textRoleInfo, {
+                isReadOnly: true,
+                html: `<strong>Mode baca-saja untuk peran ini (${label}):</strong> Tombol Hitung Pratinjau, Hitung Ulang Cepat, dan Ubah Komponen disembunyikan karena perhitungan pratinjau (<span class="font-mono">POST .../pratinjau</span>) hanya tersedia untuk Petugas Payroll atau Admin Payroll.`,
+            });
+            hideAllAlerts();
+            hide(stateLoading);
+            hide(stateContent);
+            hide(stateUnconfigured);
+            if (badgeStatusKalkulasi) {
+                badgeStatusKalkulasi.textContent = 'Mode baca-saja';
+                badgeStatusKalkulasi.className = 'inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200';
+            }
+        } else {
+            applyRoleBannerState(bannerRoleInfo, textRoleInfo, {
+                isReadOnly: false,
+                html: `<strong>Akses hitung pratinjau (${label}):</strong> Mode API menampilkan hasil perhitungan backend dan tidak memakai data demo localStorage.`,
+            });
+        }
     }
 
     function setModeBadge() {
@@ -188,6 +279,7 @@ export function initPratinjauPerhitungan() {
             : 'inline-flex items-center gap-1.5 text-xs font-medium text-amber-700 bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-full';
         if (btnTogglePanelUji) btnTogglePanelUji.classList.toggle('hidden', isApiMode());
         if (panelPengujian && isApiMode()) panelPengujian.classList.add('hidden');
+        applyPratinjauRoleUiState();
     }
 
     async function requestPayrollApi(url, options = {}) {
@@ -195,7 +287,7 @@ export function initPratinjauPerhitungan() {
             ...options,
             headers: {
                 Accept: 'application/json',
-                Authorization: `Bearer ${root.dataset.apiToken}`,
+                Authorization: `Bearer ${getActiveToken()}`,
                 ...(options.body ? { 'Content-Type': 'application/json' } : {}),
                 ...options.headers,
             },
@@ -249,12 +341,58 @@ export function initPratinjauPerhitungan() {
         if (match) selectPeriode.value = match.value;
     }
 
-    const selectedEmployeeIdFromAttr = root.dataset.selectedEmployeeId;
-    if (selectedEmployeeIdFromAttr && selectKaryawan) {
-        const empMatch = Array.from(selectKaryawan.options).find(
-            opt => opt.value.toLowerCase() === selectedEmployeeIdFromAttr.toLowerCase()
+    const selectedEmployeeIdFromAttr = root.dataset.selectedEmployeeId || new URLSearchParams(window.location.search).get('employeeId') || '';
+
+    function populateDemoEmployeeOptions(preferredId = '') {
+        if (!selectKaryawan) return;
+        selectKaryawan.innerHTML = '';
+        Object.values(DEMO_EMPLOYEES_MAP).forEach(emp => {
+            const opt = document.createElement('option');
+            opt.value = emp.id;
+            opt.textContent = emp.nama;
+            selectKaryawan.appendChild(opt);
+        });
+        const match = Array.from(selectKaryawan.options).find(
+            opt => opt.value.toLowerCase() === String(preferredId || '').toLowerCase()
         );
-        if (empMatch) selectKaryawan.value = empMatch.value;
+        selectKaryawan.value = match ? match.value : FALLBACK_EMPLOYEE_ID;
+        if (bannerSdmStatus) {
+            hide(bannerSdmStatus);
+            bannerSdmStatus.textContent = '';
+        }
+    }
+
+    async function loadSdmDirectory(preferredId = '') {
+        if (!selectKaryawan) return;
+        const perms = getPratinjauUiPermissions();
+        if (!perms.canReadSdm) {
+            sdmEmployees = new Map();
+            sdmSource = null;
+            if (selectKaryawan.options.length === 0) {
+                const opt = document.createElement('option');
+                opt.value = preferredId || FALLBACK_EMPLOYEE_ID;
+                opt.textContent = `${opt.value} — Mode baca-saja`;
+                selectKaryawan.appendChild(opt);
+            }
+            if (bannerSdmStatus) {
+                bannerSdmStatus.className = 'p-3 bg-amber-50/80 border border-amber-200 rounded-lg text-xs text-amber-900';
+                bannerSdmStatus.textContent = 'Daftar referensi SDM (/referensi-sdm) hanya tersedia untuk Petugas Payroll, Admin Payroll, atau Approver Payroll.';
+                show(bannerSdmStatus);
+            }
+            updateSelectedMeta();
+            return;
+        }
+        if (textKaryawanSumber) textKaryawanSumber.textContent = 'Memuat referensi SDM…';
+        const result = await fetchSdmReference({ token: getActiveToken() });
+        const applied = applySdmDirectoryToSelect({
+            selectEl: selectKaryawan,
+            bannerEl: bannerSdmStatus,
+            result,
+            preferredEmployeeId: preferredId,
+        });
+        sdmEmployees = applied.employeeMap;
+        sdmSource = applied.source;
+        updateSelectedMeta();
     }
 
     // ── Helper Tampilan ─────────────────────────────────────────────────────
@@ -327,7 +465,6 @@ export function initPratinjauPerhitungan() {
         if (currentPid) params.set('periodeId', currentPid);
         if (currentEmpId) params.set('employeeId', currentEmpId);
         params.set('mode', isApiMode() ? 'api' : 'demo');
-        params.set('mode', isApiMode() ? 'api' : 'demo');
 
         const paramString = params.toString() ? '?' + params.toString() : '';
 
@@ -370,10 +507,17 @@ export function initPratinjauPerhitungan() {
         const currentPid = selectPeriode.value;
         const currentEmpId = selectKaryawan.value;
         if (isApiMode()) {
+            const sdmItem = sdmEmployees.get(currentEmpId);
+            if (textKaryawanSumber) {
+                textKaryawanSumber.textContent = sdmSource
+                    ? classifySdmSourceLabel(sdmSource)
+                    : 'Memuat referensi SDM…';
+            }
             if (textKaryawanDept) textKaryawanDept.textContent = 'Belum tersedia';
-            if (textKaryawanJabatan) textKaryawanJabatan.textContent = 'Belum tersedia';
+            if (textKaryawanJabatan) textKaryawanJabatan.textContent = sdmItem?.namaJabatan || 'Belum tersedia';
         } else {
             const { data: empData } = getEmployeeComponentData(currentPid, currentEmpId);
+            if (textKaryawanSumber) textKaryawanSumber.textContent = 'Mode demo lokal';
             if (textKaryawanDept) textKaryawanDept.textContent = empData.departemen || 'Belum tersedia';
             if (textKaryawanJabatan) textKaryawanJabatan.textContent = empData.jabatan || 'Belum tersedia';
         }
@@ -567,6 +711,10 @@ export function initPratinjauPerhitungan() {
         hideAllAlerts();
 
         if (isApiMode()) {
+            if (!getPratinjauUiPermissions().canPreview) {
+                applyPratinjauRoleUiState();
+                return;
+            }
             await executeApiPreview(currentPid, currentEmpId);
             return;
         }
@@ -647,6 +795,12 @@ export function initPratinjauPerhitungan() {
             if (!periodeId || !employeeId) {
                 throw Object.assign(new Error('Pilih periode dan karyawan terlebih dahulu.'), { code: 'INVALID_SELECTION' });
             }
+            if (!isValidEmployeeId(employeeId)) {
+                throw Object.assign(
+                    new Error('Format ID karyawan tidak valid. Gunakan huruf, angka, dan tanda hubung maksimal 64 karakter.'),
+                    { code: 'INVALID_EMPLOYEE_ID' }
+                );
+            }
             const result = await requestPayrollApi(
                 `/api/payroll/v1/periode/${encodeURIComponent(periodeId)}/pratinjau`,
                 { method: 'POST', body: JSON.stringify({ employeeId }) }
@@ -674,10 +828,11 @@ export function initPratinjauPerhitungan() {
             }
 
             const selectedEmployee = selectKaryawan.options[selectKaryawan.selectedIndex];
+            const sdmItem = sdmEmployees.get(result.employeeId);
             const employeeData = {
                 id: result.employeeId,
                 nama: selectedEmployee ? selectedEmployee.textContent.trim() : result.employeeId,
-                jabatan: 'Belum tersedia',
+                jabatan: sdmItem?.namaJabatan || 'Belum tersedia',
                 departemen: 'Belum tersedia',
                 gajiPokok: Number(result.gajiPokok),
                 bonus: Number(result.bonus),
@@ -685,9 +840,14 @@ export function initPratinjauPerhitungan() {
                 bpjsPerusahaan: Number(result.bpjsPerusahaan),
                 komponen: [],
             };
+            const sourceBadgeText = sdmSource === 'f2'
+                ? 'Backend Laravel · F-2 Live'
+                : (sdmSource === 'seed_mock'
+                    ? 'Backend Laravel (SDM simulasi seed_mock)'
+                    : 'Backend Laravel (autentikasi simulasi)');
             hide(stateLoading);
             show(stateContent);
-            renderCalculationData(employeeData, 'Backend Laravel (autentikasi simulasi)', result);
+            renderCalculationData(employeeData, sourceBadgeText, result);
 
             try {
                 localStorage.removeItem(getApiStaleKey(periodeId, employeeId));
@@ -736,10 +896,27 @@ export function initPratinjauPerhitungan() {
         });
     }
 
-    selectDataMode.addEventListener('change', () => {
+    if (selectAuthRole) {
+        selectAuthRole.addEventListener('change', async () => {
+            hideAllAlerts();
+            applyPratinjauRoleUiState();
+            if (isApiMode()) {
+                await loadSdmDirectory(selectKaryawan ? selectKaryawan.value : '');
+                await executeHitungPratinjau();
+            }
+        });
+    }
+
+    selectDataMode.addEventListener('change', async () => {
+        const currentEmp = selectKaryawan ? selectKaryawan.value : '';
         setModeBadge();
-        updateSelectedMeta();
         hideAllAlerts();
+        if (isApiMode()) {
+            await loadSdmDirectory(currentEmp);
+        } else {
+            populateDemoEmployeeOptions(currentEmp);
+            updateSelectedMeta();
+        }
         executeHitungPratinjau();
     });
 
@@ -752,7 +929,12 @@ export function initPratinjauPerhitungan() {
     }
 
     if (btnRetryError) {
-        btnRetryError.addEventListener('click', executeHitungPratinjau);
+        btnRetryError.addEventListener('click', async () => {
+            if (isApiMode() && (!sdmSource || sdmSource === 'fallback_error')) {
+                await loadSdmDirectory(selectKaryawan ? selectKaryawan.value : selectedEmployeeIdFromAttr);
+            }
+            await executeHitungPratinjau();
+        });
     }
 
     if (btnCloseAlertSukses) {
@@ -814,23 +996,27 @@ export function initPratinjauPerhitungan() {
 
     // ── Inisialisasi Pertama Kali ───────────────────────────────────────────
     setModeBadge();
-    updateSelectedMeta();
-
-    const currentInitialPid = selectPeriode.value;
-    const currentInitialEmpId = selectKaryawan.value;
 
     if (isApiMode()) {
-        executeHitungPratinjau();
-    // Jika data demo ditandai stale, render pratinjau lama dengan tanda stale.
-    } else if (isDataMarkedStale(currentInitialPid, currentInitialEmpId)) {
-        const { data: initialEmp, isStored } = getEmployeeComponentData(currentInitialPid, currentInitialEmpId);
-        show(stateContent);
-        renderCalculationData(initialEmp, isStored ? 'Penyimpanan Demo Bersama (Tersimpan)' : 'Mode Demo Frontend (Acuan F-5)');
-        hasCalculated = true;
-        checkStaleCondition();
+        loadSdmDirectory(selectedEmployeeIdFromAttr).then(() => {
+            return executeHitungPratinjau();
+        });
     } else {
-        // Hitung pratinjau otomatis untuk karyawan terpilih pertama kali
-        executeHitungPratinjau();
+        populateDemoEmployeeOptions(selectedEmployeeIdFromAttr || FALLBACK_EMPLOYEE_ID);
+        updateSelectedMeta();
+        const currentInitialPid = selectPeriode.value;
+        const currentInitialEmpId = selectKaryawan.value;
+        // Jika data demo ditandai stale, render pratinjau lama dengan tanda stale.
+        if (isDataMarkedStale(currentInitialPid, currentInitialEmpId)) {
+            const { data: initialEmp, isStored } = getEmployeeComponentData(currentInitialPid, currentInitialEmpId);
+            show(stateContent);
+            renderCalculationData(initialEmp, isStored ? 'Penyimpanan Demo Bersama (Tersimpan)' : 'Mode Demo Frontend (Acuan F-5)');
+            hasCalculated = true;
+            checkStaleCondition();
+        } else {
+            // Hitung pratinjau otomatis untuk karyawan terpilih pertama kali
+            executeHitungPratinjau();
+        }
     }
 }
 

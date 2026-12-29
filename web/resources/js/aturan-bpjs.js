@@ -4,9 +4,15 @@
  * dan menampilkan riwayat perubahan tarif dari API Laravel.
  */
 
+import {
+    applyRoleBannerState,
+    getBpjsPermissions,
+    setElementVisible,
+} from './role-permissions.js';
+
 const REQUEST_TIMEOUT_MS = 10000;
 const LOCAL_PREFS_STORAGE_KEY = 'erpf5_bpjs_local_ui_prefs_v1';
-const VALID_ROLE_TOKENS = ['mock-admin-payroll', 'mock-payroll'];
+const VALID_ROLE_TOKENS = ['mock-admin-payroll', 'mock-payroll', 'mock-manajemen', 'mock-keuangan'];
 const TWO_DECIMAL_PATTERN = /^\d+(?:\.\d{1,2})?$/;
 
 const DEFAULT_LOCAL_PREFS = {
@@ -151,6 +157,7 @@ export function initAturanBpjs() {
     if (!root) return;
 
     const selectAuthRole = document.getElementById('select-auth-role');
+    const bannerRoleInfo = document.getElementById('banner-role-info');
     const textRoleInfo = document.getElementById('text-role-info');
     const btnRefreshBpjs = document.getElementById('btn-refresh-bpjs');
 
@@ -245,13 +252,48 @@ export function initAturanBpjs() {
         }
     }
 
+    function applyRuleFormAccessState(form, canWrite) {
+        if (!form) return;
+        const fields = form.querySelectorAll('input[name="tarifKaryawan"], input[name="tarifPerusahaan"], select[name="dasarUpah"], input[name="batasUpah"], input[name="aktif"]');
+        fields.forEach((field) => {
+            field.disabled = !canWrite;
+            if (field.type !== 'checkbox') {
+                field.classList.toggle('bg-slate-50', !canWrite);
+                field.classList.toggle('text-slate-500', !canWrite);
+                field.classList.toggle('cursor-not-allowed', !canWrite);
+                field.classList.toggle('bg-white', canWrite);
+            } else {
+                field.classList.toggle('cursor-not-allowed', !canWrite);
+            }
+        });
+        const cardActions = form.querySelector('[data-role="card-actions"]');
+        const btnReset = form.querySelector('[data-role="btn-reset"]');
+        const btnSimpan = form.querySelector('[data-role="btn-simpan"]');
+        setElementVisible(cardActions, canWrite, 'flex');
+        setElementVisible(btnReset, canWrite);
+        setElementVisible(btnSimpan, canWrite, 'inline-flex');
+    }
+
     function syncRoleBanner() {
-        if (!textRoleInfo) return;
         const token = getActiveToken();
-        if (token === 'mock-payroll') {
-            textRoleInfo.innerHTML = 'Peran <strong>mock-payroll</strong> (Petugas Payroll) memiliki akses baca ke aturan dan riwayat, namun penyimpanan ke <span class="font-mono">PUT /api/payroll/v1/bpjs/{id}</span> akan ditolak server dengan status <strong>403 FORBIDDEN</strong>.';
+        const perms = getBpjsPermissions(token);
+
+        if (perms.canWrite) {
+            applyRoleBannerState(bannerRoleInfo, textRoleInfo, {
+                isReadOnly: false,
+                html: `Peran <strong>${escapeHtml(token)}</strong> (Admin Payroll) dapat membaca daftar aturan, melihat riwayat, dan menyimpan perubahan tarif ke <span class="font-mono">PUT /api/payroll/v1/bpjs/{id}</span>.`,
+            });
         } else {
-            textRoleInfo.innerHTML = 'Peran <strong>mock-admin-payroll</strong> dapat membaca daftar aturan, melihat riwayat, dan menyimpan perubahan tarif ke <span class="font-mono">PUT /api/payroll/v1/bpjs/{id}</span>.';
+            applyRoleBannerState(bannerRoleInfo, textRoleInfo, {
+                isReadOnly: true,
+                html: `<strong>Mode baca-saja untuk peran ini:</strong> Peran <strong>${escapeHtml(token)}</strong> (${escapeHtml(perms.role || 'non-admin')}) hanya memiliki izin membaca aturan dan riwayat BPJS. Input formulir dinonaktifkan dan tombol Simpan Perubahan / Reset disembunyikan.`,
+            });
+        }
+
+        if (rulesListGrid) {
+            rulesListGrid.querySelectorAll('form.bpjs-rule-form').forEach((form) => {
+                applyRuleFormAccessState(form, perms.canWrite);
+            });
         }
     }
 
@@ -504,7 +546,7 @@ export function initAturanBpjs() {
 
                     <div data-role="card-error" class="hidden p-3 text-xs font-medium text-rose-700 bg-rose-50 border border-rose-200 rounded-lg"></div>
 
-                    <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+                    <div data-role="card-actions" class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
                         <button
                             type="button"
                             data-role="btn-reset"
@@ -537,6 +579,8 @@ export function initAturanBpjs() {
             if (selectDasarUpah && pref.dasarUpah) {
                 selectDasarUpah.value = pref.dasarUpah;
             }
+
+            applyRuleFormAccessState(form, getBpjsPermissions(getActiveToken()).canWrite);
 
             if (checkboxAktif && aktifBadge) {
                 checkboxAktif.addEventListener('change', () => {
@@ -581,6 +625,9 @@ export function initAturanBpjs() {
     }
 
     async function handleRuleSubmit(form, rule, localControls) {
+        if (!getBpjsPermissions(getActiveToken()).canWrite) {
+            return;
+        }
         const inputKaryawan = form.querySelector('input[name="tarifKaryawan"]');
         const inputPerusahaan = form.querySelector('input[name="tarifPerusahaan"]');
         const cardError = form.querySelector('[data-role="card-error"]');
